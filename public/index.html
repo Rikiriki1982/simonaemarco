@@ -379,7 +379,7 @@
         <a href="#dettagli" class="text-sage-700 hover:text-sage-900 transition">Evento</a>
         <a href="#location" class="text-sage-700 hover:text-sage-900 transition">Dove</a>
         <a href="#challenge" class="text-sage-700 hover:text-sage-900 transition hidden sm:inline">Sfide 🎲</a>
-        <a href="#galleria" class="text-sage-700 hover:text-sage-900 transition font-semibold">Galleria 📸</a>
+        <a id="navGallery" href="#galleria" class="text-sage-700 hover:text-sage-900 transition font-semibold">Galleria 📸</a>
         <a href="#regalo" class="text-sage-700 hover:text-sage-900 transition hidden sm:inline">Lista Nozze</a>
         <a href="#faq" class="text-sage-700 hover:text-sage-900 transition hidden sm:inline">FAQ</a>
         <a href="#rsvp" class="bg-sage-600 hover:bg-sage-700 text-white px-3 py-1.5 rounded-full shadow-sm transition">RSVP</a>
@@ -583,6 +583,7 @@
   <!-- SEZIONE GALLERIA DEI RICORDI (FOTO SALVATE NEL DATABASE CLOUDFLARE D1) -->
   <section id="galleria" class="py-12 px-4 max-w-4xl mx-auto w-full">
     <div class="card-watercolor rounded-3xl p-6 md:p-8 space-y-6">
+      <a id="galleryBackLink" href="/" class="hidden text-xs text-sage-700 underline decoration-gold">← Torna all'invito</a>
       <div class="text-center space-y-2">
         <div class="w-12 h-12 bg-sage-100 text-sage-700 rounded-full flex items-center justify-center mx-auto mb-2">
           <i data-lucide="camera" class="w-6 h-6 text-gold"></i>
@@ -605,6 +606,7 @@
 
       <div id="photoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
       <p id="photoEmpty" class="hidden text-center text-xs text-sage-500 italic">Ancora nessuna foto: sii il primo a caricarne una!</p>
+      <p id="galleryClosed" class="hidden text-center text-sm text-sage-700">La galleria non è ancora aperta: torna a trovarci dopo il matrimonio! 💚</p>
     </div>
   </section>
 
@@ -973,6 +975,7 @@
             <button id="tabCmsBtn" onclick="switchAdminTab('cms')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">✏️ Edita Contenuti</button>
             <button id="tabStyleBtn" onclick="switchAdminTab('style')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">🎨 Colori & Font</button>
             <button id="tabBgBtn" onclick="switchAdminTab('background')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">🖼️ Sfondo & Audio</button>
+            <button id="tabPhotosBtn" onclick="switchAdminTab('photos')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">📸 Foto</button>
           </div>
           <button onclick="showSetupPin()" class="text-xs text-sage-600 underline hover:text-sage-800">Cambia PIN</button>
         </div>
@@ -1266,6 +1269,39 @@
           </div>
         </div>
 
+        <!-- TAB 7: FOTO -->
+        <div id="tabPhotos" class="hidden space-y-6">
+          <div class="bg-sage-50 p-5 rounded-2xl border border-sage-200 space-y-3">
+            <h3 class="font-serif font-bold text-sage-900 text-lg">Dove mostrare la galleria</h3>
+            <div class="grid sm:grid-cols-2 gap-2 text-xs text-sage-800">
+              <label class="flex items-start gap-2 bg-white p-3 rounded-xl border border-sage-200 cursor-pointer"><input type="radio" name="galleryMode" value="normale" class="mt-0.5 accent-sage-600"><span><strong>Nella pagina</strong>, al solito posto (dopo le sfide)</span></label>
+              <label class="flex items-start gap-2 bg-white p-3 rounded-xl border border-sage-200 cursor-pointer"><input type="radio" name="galleryMode" value="fine" class="mt-0.5 accent-sage-600"><span><strong>In fondo alla pagina</strong>, dopo la conferma di presenza</span></label>
+              <label class="flex items-start gap-2 bg-white p-3 rounded-xl border border-sage-200 cursor-pointer"><input type="radio" name="galleryMode" value="pagina" class="mt-0.5 accent-sage-600"><span><strong>Su una pagina a parte</strong>: nel menu in alto resta il link "Galleria"</span></label>
+              <label class="flex items-start gap-2 bg-white p-3 rounded-xl border border-sage-200 cursor-pointer"><input type="radio" name="galleryMode" value="nascosta" class="mt-0.5 accent-sage-600"><span><strong>Nascosta</strong>: gli invitati non la vedono (voi gestite le foto da qui)</span></label>
+            </div>
+            <p class="text-[11px] text-sage-600">Indirizzo della pagina foto: <a id="photoPageLink" href="/?foto" target="_blank" class="underline">/?foto</a></p>
+            <button id="galleryModeSaveBtn" onclick="saveGalleryMode()" class="bg-sage-700 hover:bg-sage-800 text-white text-xs py-2.5 px-5 rounded-xl font-medium transition">Salva e pubblica</button>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-sage-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-serif font-bold text-sage-900 text-lg">Gestisci le foto <span id="adminPhotoCount" class="text-xs font-sans font-normal text-sage-600"></span></h3>
+              <label class="bg-gold hover:bg-gold-dark text-white text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">
+                <span id="adminUploadLabel">⬆️ Carica foto</span>
+                <input type="file" id="adminPhotoInput" accept="image/*" multiple class="hidden" onchange="adminUploadPhotos(this.files)">
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <button onclick="adminSelectAll(true)" class="px-3 py-1.5 rounded-xl border border-sage-200 text-sage-800 hover:bg-sage-50">Seleziona tutte</button>
+              <button onclick="adminSelectAll(false)" class="px-3 py-1.5 rounded-xl border border-sage-200 text-sage-800 hover:bg-sage-50">Deseleziona</button>
+              <button id="adminZipSelBtn" onclick="downloadPhotosZip(true)" class="px-3 py-1.5 rounded-xl bg-sage-700 text-white hover:bg-sage-800">⬇️ Scarica selezionate</button>
+              <button id="adminZipAllBtn" onclick="downloadPhotosZip(false)" class="px-3 py-1.5 rounded-xl bg-sage-700 text-white hover:bg-sage-800">⬇️ Scarica tutte (.zip)</button>
+              <button onclick="adminDeleteSelected()" class="px-3 py-1.5 rounded-xl bg-red-100 text-red-700 hover:bg-red-200">🗑️ Elimina selezionate</button>
+            </div>
+            <div id="adminPhotoGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2"></div>
+          </div>
+        </div>
+
         <!-- TAB 6: PERSONALIZZAZIONE SFONDO & AUDIO -->
         <div id="tabBackground" class="hidden space-y-6">
           <div class="grid md:grid-cols-2 gap-6">
@@ -1431,6 +1467,7 @@
     }
 
     function applyCmsToPage() {
+      applyGalleryMode();
       const displayDate = getFormattedDateFromIso(cmsConfig.DataIso);
 
       if (cmsConfig.NomiSposi) {
@@ -2255,8 +2292,9 @@
       document.getElementById('tabCms').classList.add('hidden');
       document.getElementById('tabStyle').classList.add('hidden');
       document.getElementById('tabBackground').classList.add('hidden');
+      document.getElementById('tabPhotos').classList.add('hidden');
 
-      const tabs = ['tabGuestsBtn', 'tabTablesBtn', 'tabChallengesBtn', 'tabCmsBtn', 'tabStyleBtn', 'tabBgBtn'];
+      const tabs = ['tabGuestsBtn', 'tabTablesBtn', 'tabChallengesBtn', 'tabCmsBtn', 'tabStyleBtn', 'tabBgBtn', 'tabPhotosBtn'];
       tabs.forEach(t => document.getElementById(t).className = "px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100");
 
       if (tab === 'guests') {
@@ -2279,6 +2317,12 @@
       } else if (tab === 'background') {
         document.getElementById('tabBackground').classList.remove('hidden');
         document.getElementById('tabBgBtn').className = "px-3 py-1.5 rounded-xl font-medium text-xs bg-sage-700 text-white";
+      } else if (tab === 'photos') {
+        document.getElementById('tabPhotos').classList.remove('hidden');
+        document.getElementById('tabPhotosBtn').className = "px-3 py-1.5 rounded-xl font-medium text-xs bg-sage-700 text-white";
+        const mode = cmsConfig.GalleryMode || 'normale';
+        document.querySelectorAll('input[name="galleryMode"]').forEach(r => r.checked = r.value === mode);
+        loadGallery();
       }
     }
 
@@ -2578,7 +2622,7 @@
     function renderGallery() {
       const grid = document.getElementById('photoGrid');
       grid.innerHTML = '';
-      document.getElementById('photoEmpty').classList.toggle('hidden', galleryPhotos.length > 0);
+      document.getElementById('photoEmpty').classList.toggle('hidden', galleryPhotos.length > 0 || (IS_PHOTO_PAGE && cmsConfig.GalleryMode === 'nascosta'));
       galleryPhotos.forEach(p => {
         const btn = document.createElement('button');
         btn.className = 'relative aspect-square overflow-hidden rounded-xl border border-sage-200 bg-sage-50';
@@ -2586,6 +2630,7 @@
         btn.innerHTML = `<img src="${p.url}" alt="${escapeHtml(p.caption || 'Foto del matrimonio')}" loading="lazy" class="w-full h-full object-cover hover:scale-105 transition">`;
         grid.appendChild(btn);
       });
+      renderAdminPhotos();
     }
 
     async function uploadPhotos(fileList) {
@@ -2664,6 +2709,184 @@
       }
       closeLightbox();
       loadGallery();
+    }
+
+    // ---------- Galleria: dove mostrarla + gestione sposi ----------
+    const IS_PHOTO_PAGE = new URLSearchParams(location.search).has('foto');
+    const galleryHomeAnchor = document.getElementById('galleria').nextElementSibling;
+
+    function applyGalleryMode() {
+      const mode = cmsConfig.GalleryMode || 'normale';
+      const section = document.getElementById('galleria');
+      const nav = document.getElementById('navGallery');
+      const closed = mode === 'nascosta';
+      document.getElementById('galleryClosed').classList.toggle('hidden', !(IS_PHOTO_PAGE && closed));
+      ['photoGrid', 'photoEmpty'].forEach(id => { if (IS_PHOTO_PAGE && closed) document.getElementById(id).classList.add('hidden'); });
+      section.querySelector('.max-w-xl').classList.toggle('hidden', IS_PHOTO_PAGE && closed);
+      if (IS_PHOTO_PAGE) {
+        document.querySelectorAll('body > section').forEach(sec => { sec.style.display = sec === section ? '' : 'none'; });
+        document.getElementById('galleryBackLink').classList.remove('hidden');
+        document.querySelectorAll('header nav a[href^="#"]').forEach(a => { if (a !== nav) a.href = '/' + a.getAttribute('href'); });
+        nav.href = '#galleria';
+        return;
+      }
+      // posizione nella pagina
+      if (mode === 'fine') {
+        document.getElementById('rsvp').after(section);
+      } else if (section.nextElementSibling !== galleryHomeAnchor) {
+        galleryHomeAnchor.before(section);
+      }
+      section.style.display = (mode === 'pagina' || closed) ? 'none' : '';
+      nav.style.display = closed ? 'none' : '';
+      nav.href = mode === 'pagina' ? '/?foto' : '#galleria';
+    }
+
+    async function saveGalleryMode() {
+      const sel = document.querySelector('input[name="galleryMode"]:checked');
+      if (!sel) return;
+      const btn = document.getElementById('galleryModeSaveBtn');
+      btn.disabled = true; btn.innerText = 'Salvataggio...';
+      const old = cmsConfig.GalleryMode;
+      cmsConfig.GalleryMode = sel.value;
+      try {
+        await pushCmsToCloud();
+        btn.innerText = 'Salvato ✓';
+      } catch (err) {
+        cmsConfig.GalleryMode = old;
+        alert('Errore: ' + err.message);
+        btn.innerText = 'Salva e pubblica';
+      }
+      setTimeout(() => { btn.disabled = false; btn.innerText = 'Salva e pubblica'; }, 1500);
+    }
+
+    function renderAdminPhotos() {
+      const grid = document.getElementById('adminPhotoGrid');
+      if (!grid) return;
+      const checked = new Set(Array.from(grid.querySelectorAll('.admin-photo-check:checked')).map(c => c.value));
+      grid.innerHTML = '';
+      document.getElementById('adminPhotoCount').innerText = `(${galleryPhotos.length})`;
+      if (!galleryPhotos.length) { grid.innerHTML = '<p class="col-span-full text-xs text-gray-400 italic">Nessuna foto caricata.</p>'; return; }
+      galleryPhotos.forEach((p, i) => {
+        const card = document.createElement('div');
+        card.className = 'relative rounded-xl overflow-hidden border border-sage-200 bg-sage-50';
+        card.innerHTML = `
+          <label class="block cursor-pointer">
+            <img src="${p.url}" alt="" loading="lazy" class="w-full aspect-square object-cover">
+            <input type="checkbox" value="${p.id}" class="admin-photo-check absolute top-2 left-2 w-5 h-5 accent-sage-600" ${checked.has(p.id) ? 'checked' : ''}>
+          </label>
+          <div class="flex items-center justify-between gap-1 p-1.5 text-[10px] text-sage-700">
+            <span class="truncate">${escapeHtml(p.uploader || '')}</span>
+            <span class="flex gap-1 shrink-0">
+              <a href="${p.url}" download="${photoFileName(p, i)}" title="Scarica" class="px-1.5 py-0.5 rounded bg-sage-100 hover:bg-sage-200">⬇️</a>
+              <button type="button" title="Elimina" class="px-1.5 py-0.5 rounded bg-red-100 hover:bg-red-200">🗑️</button>
+            </span>
+          </div>`;
+        card.querySelector('button').onclick = () => adminDeletePhotos([p.id]);
+        grid.appendChild(card);
+      });
+    }
+
+    function photoFileName(p, i) {
+      const who = (p.uploader || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return `foto-${String(galleryPhotos.length - i).padStart(3, '0')}${who ? '-' + who : ''}.jpg`;
+    }
+
+    function adminSelectAll(on) {
+      document.querySelectorAll('#adminPhotoGrid .admin-photo-check').forEach(c => c.checked = on);
+    }
+
+    function adminSelectedIds() {
+      return Array.from(document.querySelectorAll('#adminPhotoGrid .admin-photo-check:checked')).map(c => c.value);
+    }
+
+    async function adminDeletePhotos(ids) {
+      if (!ids.length) { alert('Seleziona prima almeno una foto.'); return; }
+      if (!confirm(ids.length === 1 ? 'Eliminare questa foto per tutti?' : `Eliminare ${ids.length} foto per tutti?`)) return;
+      let failed = 0;
+      for (const id of ids) {
+        try { await api('/api/admin/photos/' + id, { method: 'DELETE' }); } catch (err) { failed++; }
+      }
+      if (failed) alert(`${failed} foto non sono state eliminate. Riprova.`);
+      loadGallery();
+    }
+
+    function adminDeleteSelected() { adminDeletePhotos(adminSelectedIds()); }
+
+    async function adminUploadPhotos(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const label = document.getElementById('adminUploadLabel');
+      let done = 0, failed = 0;
+      for (const file of files) {
+        label.innerText = `Caricamento ${done + failed + 1} di ${files.length}...`;
+        try {
+          let blob = await resizeImageToBlob(file, 1800, 0.82);
+          if (blob.size > 1700000) blob = await resizeImageToBlob(file, 1280, 0.75);
+          const form = new FormData();
+          form.append('file', blob, 'foto.jpg');
+          form.append('uploader', 'Sposi');
+          form.append('caption', '');
+          await api('/api/photos', { method: 'POST', body: form });
+          done++;
+        } catch (err) { console.error(err); failed++; }
+      }
+      label.innerText = '⬆️ Carica foto';
+      document.getElementById('adminPhotoInput').value = '';
+      if (failed) alert(`${failed} foto non sono state caricate. Riprova!`);
+      loadGallery();
+    }
+
+    // Archivio .zip (senza compressione: le foto JPEG sono già compresse)
+    const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function makeZip(files) {
+      const enc = new TextEncoder(); const parts = []; const central = []; let offset = 0;
+      for (const f of files) {
+        const name = enc.encode(f.name); const crc = crc32(f.data); const size = f.data.length;
+        const h = new DataView(new ArrayBuffer(30));
+        h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+        h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, size, true);
+        h.setUint32(22, size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+        parts.push(new Uint8Array(h.buffer), name, f.data);
+        const c = new DataView(new ArrayBuffer(46));
+        c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+        c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true);
+        c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true);
+        c.setUint32(42, offset, true);
+        central.push(new Uint8Array(c.buffer), name);
+        offset += 30 + name.length + size;
+      }
+      const cdSize = central.reduce((a, b) => a + b.length, 0);
+      const e = new DataView(new ArrayBuffer(22));
+      e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+      e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+    }
+
+    async function downloadPhotosZip(onlySelected) {
+      const ids = onlySelected ? new Set(adminSelectedIds()) : null;
+      const list = galleryPhotos.map((p, i) => ({ p, i })).filter(x => !ids || ids.has(x.p.id));
+      if (!list.length) { alert(onlySelected ? 'Seleziona prima almeno una foto.' : 'Non ci sono foto da scaricare.'); return; }
+      const btn = document.getElementById(onlySelected ? 'adminZipSelBtn' : 'adminZipAllBtn');
+      const label = btn.innerText; btn.disabled = true;
+      try {
+        const files = [];
+        for (let k = 0; k < list.length; k++) {
+          btn.innerText = `Preparo ${k + 1} di ${list.length}...`;
+          const res = await fetch(list[k].p.url);
+          if (!res.ok) continue;
+          files.push({ name: photoFileName(list[k].p, list[k].i), data: new Uint8Array(await res.arrayBuffer()) });
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(makeZip(files));
+        a.download = 'foto-matrimonio-simona-marco.zip';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (err) {
+        alert('Download non riuscito: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.innerText = label;
+      }
     }
   </script>
 </body>
