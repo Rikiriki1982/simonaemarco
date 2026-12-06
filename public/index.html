@@ -81,6 +81,12 @@
     #millScene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
     #millScene svg { width: 100%; height: 100%; display: block; }
     #millScene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(251,246,236,.30) 0%, rgba(251,246,236,.10) 60%, rgba(251,246,236,.20) 100%); }
+    #millVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%;
+      filter: saturate(.85) brightness(1.04); display: none; }
+    body.has-video #millVideo { display: block; }
+    body.has-video #millScene svg { display: none; }
+    body.has-video #millScene::after { background: linear-gradient(180deg, rgba(251,246,236,.50) 0%, rgba(246,233,228,.30) 45%, rgba(220,235,243,.40) 100%); }
+    body.has-custom-bg #millVideo { display: none !important; }
     #millPhoto { position: absolute; inset: -4%; background-size: cover; background-position: center; display: none;
       animation: msKenBurns 45s ease-in-out infinite alternate; }
     body.has-custom-bg #millPhoto { display: block; }
@@ -116,6 +122,8 @@
 
     @media (prefers-reduced-motion: reduce) {
       #millScene *, .ms-petals span { animation: none !important; }
+      #millVideo { display: none !important; }
+      body.has-video #millScene { background: url('/media/mulino-poster.jpg') 60% 50% / cover no-repeat; }
       .ms-petals { display: none; }
     }
     @media (max-width: 640px) {
@@ -132,6 +140,7 @@
       box-shadow: 0 12px 34px -8px rgba(110, 130, 150, 0.18) !important;
     }
     header.sticky { background: rgba(255, 250, 244, 0.82) !important; }
+    body.has-video section > div > h1, body.has-video section h2, body.has-video #heroQuote, body.has-video section > .text-center p, body.has-video #programSub { text-shadow: 0 0 14px rgba(255,250,244,.95), 0 0 4px rgba(255,250,244,.9); }
     footer { background: rgba(255, 250, 244, 0.75); backdrop-filter: blur(6px); }
   </style>
 </head>
@@ -289,6 +298,8 @@
       <g class="ms-float"><ellipse cx="300" cy="800" rx="34" ry="10" fill="#a9c9a3"/><circle cx="310" cy="794" r="6" fill="#f2b8c6"/></g>
       <g class="ms-float" style="animation-delay:-3s"><ellipse cx="1180" cy="840" rx="40" ry="11" fill="#a9c9a3"/></g>
     </svg>
+    <!-- video del mulino (sfondo predefinito); il disegno resta come riserva -->
+    <video id="millVideo" autoplay muted loop playsinline preload="auto" poster="/media/mulino-poster.jpg" disablepictureinpicture></video>
     <!-- foto vera opzionale (impostata dall'Area Sposi → Sfondo) -->
     <div id="millPhoto"></div>
     <!-- petali che cadono -->
@@ -1329,6 +1340,7 @@
         console.warn('Caricamento configurazione fallito, uso i valori predefiniti:', err);
       }
 
+      setupMillVideo();
       applyCmsToPage();
       startCountdown();
       loadGallery();
@@ -1429,6 +1441,18 @@
         }
         box.appendChild(div);
       });
+    }
+
+    function setupMillVideo() {
+      const video = document.getElementById('millVideo');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const saveData = navigator.connection && navigator.connection.saveData;
+      document.body.classList.add('has-video'); // mostra almeno la locandina
+      if (reduce || saveData) return;
+      video.src = window.innerWidth <= 900 ? '/media/mulino-mobile.mp4' : '/media/mulino.mp4';
+      video.addEventListener('error', () => document.body.classList.remove('has-video'));
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
     }
 
     function applyStyleToPage() {
