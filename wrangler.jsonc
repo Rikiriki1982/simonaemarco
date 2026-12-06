@@ -13,6 +13,7 @@
     {
       "binding": "DB",
       "database_name": "simonaemarco",
+      "database_id": "fc450371-67fc-47bc-9fc9-ce6f008aa90e",
       "migrations_dir": "migrations"
     }
   ],
