@@ -1,0 +1,13 @@
+{
+  "name": "simonaemarco",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply simonaemarco --local && wrangler dev",
+    "deploy": "wrangler deploy && wrangler d1 migrations apply simonaemarco --remote",
+    "db:migrate": "wrangler d1 migrations apply simonaemarco --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}

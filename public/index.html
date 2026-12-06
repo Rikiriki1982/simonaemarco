@@ -296,7 +296,7 @@
     </div>
   </section>
 
-  <!-- SEZIONE GALLERIA DEI RICORDI (PADLET INTEGRATO) -->
+  <!-- SEZIONE GALLERIA DEI RICORDI (FOTO SALVATE SU CLOUDFLARE R2) -->
   <section id="galleria" class="py-12 px-4 max-w-4xl mx-auto w-full">
     <div class="card-watercolor rounded-3xl p-6 md:p-8 space-y-6">
       <div class="text-center space-y-2">
@@ -305,30 +305,37 @@
         </div>
         <h2 class="font-serif text-3xl md:text-4xl font-bold text-sage-900">Galleria dei Ricordi 📸</h2>
         <p class="text-xs text-sage-600 max-w-lg mx-auto">
-          Carica le tue foto e video più belli della giornata e lascia una dedica o una firma per gli sposi!
+          Carica le tue foto più belle della giornata: resteranno qui, dentro l'invito, per sempre!
         </p>
       </div>
 
-      <!-- Pulsante per Apertura Schermo Intero (Comodo per Smartphone) -->
-      <div class="text-center">
-        <a href="https://padlet.com/rikiriki1982/i-ricordi-piu-belli-simona-marco-s024rsp83yztzcejitjm" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-2 bg-gold hover:bg-gold-dark text-white text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full shadow-md transition transform hover:-translate-y-0.5">
-          <i data-lucide="external-link" class="w-4 h-4"></i>
-          <span>Apri Galleria a Schermo Intero 🚀</span>
-        </a>
+      <div class="bg-white/70 border border-sage-200 rounded-2xl p-4 space-y-3 max-w-xl mx-auto">
+        <input type="text" id="photoUploader" placeholder="Il tuo nome (facoltativo)" class="w-full px-3 py-2 text-xs rounded-xl border border-sage-200 bg-white">
+        <input type="text" id="photoCaption" placeholder="Una dedica o didascalia (facoltativa)" class="w-full px-3 py-2 text-xs rounded-xl border border-sage-200 bg-white">
+        <label class="flex items-center justify-center space-x-2 bg-gold hover:bg-gold-dark text-white text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full shadow-md transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span id="photoUploadLabel">Scegli e carica le foto</span>
+          <input type="file" id="photoInput" accept="image/*" multiple class="hidden" onchange="uploadPhotos(this.files)">
+        </label>
       </div>
 
-      <!-- Riquadro Padlet Integrato -->
-      <div class="w-full rounded-2xl overflow-hidden border border-sage-200 shadow-inner bg-white min-h-[500px]">
-        <iframe 
-          src="https://padlet.com/embed/s024rsp83yztzcejitjm" 
-          frameborder="0" 
-          allow="camera; microphone; geolocation" 
-          class="w-full h-[550px] rounded-2xl"
-          style="width:100%; height:550px; border:none;">
-        </iframe>
-      </div>
+      <div id="photoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+      <p id="photoEmpty" class="hidden text-center text-xs text-sage-500 italic">Ancora nessuna foto: sii il primo a caricarne una!</p>
     </div>
   </section>
+
+  <!-- Visualizzatore foto a tutto schermo -->
+  <div id="photoLightbox" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4" onclick="closeLightbox()">
+    <div class="max-w-4xl w-full text-center" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" alt="" class="max-h-[80vh] mx-auto rounded-xl">
+      <p id="lightboxCaption" class="text-white text-sm mt-3"></p>
+      <div class="flex justify-center gap-3 mt-3">
+        <a id="lightboxDownload" href="#" download class="text-xs bg-white/20 text-white px-4 py-2 rounded-full">Scarica</a>
+        <button id="lightboxDelete" onclick="deletePhoto()" class="hidden text-xs bg-red-600 text-white px-4 py-2 rounded-full">Elimina (sposi)</button>
+        <button onclick="closeLightbox()" class="text-xs bg-white/20 text-white px-4 py-2 rounded-full">Chiudi</button>
+      </div>
+    </div>
+  </div>
 
   <!-- LISTA NOZZE / IBAN SECTION -->
   <section id="regalo" class="py-12 px-4 max-w-3xl mx-auto w-full">
@@ -637,33 +644,22 @@
           
           <div class="flex justify-between text-xs text-sage-600 px-1">
             <button onclick="showForgotPin()" class="hover:underline">PIN dimenticato?</button>
-            <button onclick="showSetupPin()" class="hover:underline">Imposta / Cambia PIN</button>
           </div>
         </div>
 
         <div id="forgotPinContainer" class="hidden text-left bg-sage-50 p-4 rounded-2xl border border-sage-200 space-y-3">
-          <h4 class="font-serif font-bold text-sage-900 text-sm">Recupero PIN tramite Parola Segreta</h4>
-          <p class="text-[11px] text-sage-600">Rispondi alla domanda di sicurezza per impostare un nuovo PIN.</p>
-          <div>
-            <label class="block text-[11px] font-semibold text-sage-800 mb-1">Parola segreta stabilita</label>
-            <input type="text" id="recoveryAnswerInput" placeholder="Risposta segreta" class="w-full px-3 py-2 text-xs rounded-xl border border-sage-200 bg-white">
-          </div>
-          <div class="flex space-x-2 pt-1">
-            <button onclick="verifyRecoveryAnswer()" class="flex-1 bg-sage-700 text-white text-xs py-2 rounded-xl">Verifica</button>
-            <button onclick="cancelForgotPin()" class="px-3 bg-gray-200 text-gray-700 text-xs py-2 rounded-xl">Annulla</button>
-          </div>
+          <h4 class="font-serif font-bold text-sage-900 text-sm">PIN dimenticato?</h4>
+          <p class="text-[11px] text-sage-600">Il PIN di emergenza è salvato in modo sicuro su Cloudflare (impostazione <code>ADMIN_PIN</code>) e funziona sempre. Chiedi a chi gestisce il sito di ricordartelo o di cambiarlo.</p>
+          <button onclick="cancelForgotPin()" class="w-full bg-gray-200 text-gray-700 text-xs py-2 rounded-xl">Torna indietro</button>
         </div>
 
         <div id="setupPinContainer" class="hidden text-left bg-sage-50 p-4 rounded-2xl border border-sage-200 space-y-3">
           <h4 class="font-serif font-bold text-sage-900 text-sm">Imposta o Cambia il tuo PIN</h4>
           <div>
             <label class="block text-[11px] font-semibold text-sage-800 mb-1">Nuovo PIN</label>
-            <input type="password" id="newPinInput" placeholder="Nuovo PIN" class="w-full px-3 py-2 text-xs rounded-xl border border-sage-200 bg-white">
+            <input type="password" id="newPinInput" placeholder="Nuovo PIN (min. 6 caratteri)" class="w-full px-3 py-2 text-xs rounded-xl border border-sage-200 bg-white">
           </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-sage-800 mb-1">Parola segreta di recupero</label>
-            <input type="text" id="newSecretWord" placeholder="Es. luogo del primo bacio" class="w-full px-3 py-2 text-xs rounded-xl border border-sage-200 bg-white">
-          </div>
+          <p class="text-[11px] text-sage-600">Almeno 6 caratteri. Il PIN di emergenza continua a funzionare.</p>
           <div class="flex space-x-2 pt-1">
             <button onclick="saveNewPinConfig()" class="flex-1 bg-sage-700 text-white text-xs py-2 rounded-xl">Salva PIN</button>
             <button onclick="cancelSetupPin()" class="px-3 bg-gray-200 text-gray-700 text-xs py-2 rounded-xl">Annulla</button>
@@ -1016,7 +1012,30 @@
   </div>
 
   <script>
-    const GOOGLE_SHEET_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzl2eQBEIE9GDFIpwxVYOQi_aIm003o5TjblFRcGvl3ZTvF5z81nAWyRHC-uDBGUTJ9/exec';
+    // Tutti i dati sono salvati sul Worker Cloudflare (D1 per i dati, R2 per le foto).
+    let adminToken = sessionStorage.getItem('wedding_admin_token') || '';
+
+    async function api(path, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (options.json !== undefined) {
+        headers['content-type'] = 'application/json';
+        options.body = JSON.stringify(options.json);
+      }
+      if (adminToken && path.startsWith('/api/admin/')) headers['authorization'] = 'Bearer ' + adminToken;
+      const res = await fetch(path, { method: options.method || 'GET', headers, body: options.body });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (res.status === 401 && path.startsWith('/api/admin/')) {
+        adminToken = '';
+        sessionStorage.removeItem('wedding_admin_token');
+      }
+      if (!res.ok) throw new Error((data && data.error) || ('Errore ' + res.status));
+      return data;
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
     
     let defaultWeddingDate = new Date("2027-06-12T17:00:00").getTime();
 
@@ -1039,11 +1058,11 @@
       IBAN: 'IT00 X000 0000 0000 0000 0000 000',
       GiftOwner: 'Simona & Marco',
       GiftBank: '[Nome Banca]',
-      AudioUrl: '',
+      AudioUrl: '/Disfruto.mp3',
       BgImageData: ''
     };
 
-    let styleConfig = JSON.parse(localStorage.getItem('wedding_style_config')) || {
+    const defaultStyleConfig = {
       textColor: '#283728',
       accentColor: '#d4af37',
       bgColor: '#fcfbf7',
@@ -1052,6 +1071,7 @@
       bodySize: '16px',
       titleSize: '3.5rem'
     };
+    let styleConfig = Object.assign({}, defaultStyleConfig);
 
     const weddingChallenges = [
       "🏁 SFIDA DI SQUADRA: Create con il vostro tavolo la catena più lunga usando solo giacche, cravatte, cinture e tovaglioli!",
@@ -1067,48 +1087,28 @@
     ];
 
     let currentGeneratedChallenge = "";
-    let guestResponses = JSON.parse(localStorage.getItem('wedding_guests_simona_marco')) || [];
-    let submittedChallenges = JSON.parse(localStorage.getItem('wedding_challenges_simona_marco')) || [];
-    let tables = JSON.parse(localStorage.getItem('wedding_tables_simona_marco')) || [
-      { id: 't1', name: 'Tavolo Olivo', capacity: 10 },
-      { id: 't2', name: 'Tavolo Eucalipto', capacity: 8 },
-      { id: 't3', name: 'Tavolo Lavanda', capacity: 10 }
-    ];
+    let guestResponses = [];
+    let submittedChallenges = [];
+    let tables = [];
+    let galleryPhotos = [];
+    let currentLightboxPhoto = null;
 
     document.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
       applyStyleToPage();
       
       try {
-        const cloudUrl = `${GOOGLE_SHEET_SCRIPT_URL}?nocache=${Date.now()}`;
-        const response = await fetch(cloudUrl);
-        const remoteConfig = await response.json();
-        if (remoteConfig && !remoteConfig.status) {
-          if (remoteConfig.AudioUrl && remoteConfig.AudioUrl.includes('drive.google.com')) {
-            remoteConfig.AudioUrl = '';
-          }
-          cmsConfig = Object.assign(cmsConfig, remoteConfig);
-          localStorage.setItem('wedding_cms_config', JSON.stringify(cmsConfig));
-        }
+        const remote = await api('/api/config');
+        if (remote.cms) cmsConfig = Object.assign(cmsConfig, remote.cms);
+        if (remote.style) styleConfig = Object.assign({}, defaultStyleConfig, remote.style);
+        applyStyleToPage();
       } catch (err) {
-        console.warn('Caricamento remoto fallito, uso dati locali/default:', err);
-        const localCms = localStorage.getItem('wedding_cms_config');
-        if (localCms) {
-          let parsedLocal = JSON.parse(localCms);
-          if (parsedLocal.AudioUrl && parsedLocal.AudioUrl.includes('drive.google.com')) {
-            parsedLocal.AudioUrl = '';
-          }
-          cmsConfig = Object.assign(cmsConfig, parsedLocal);
-        }
+        console.warn('Caricamento configurazione fallito, uso i valori predefiniti:', err);
       }
 
       applyCmsToPage();
       startCountdown();
-      
-      if (!localStorage.getItem('wedding_admin_pin')) {
-        localStorage.setItem('wedding_admin_pin', '1234');
-        localStorage.setItem('wedding_admin_secret', 'fido');
-      }
+      loadGallery();
     });
 
     function getFormattedDateFromIso(isoStr) {
@@ -1242,39 +1242,8 @@
     }
 
     async function pushCmsToCloud() {
-      localStorage.setItem('wedding_cms_config', JSON.stringify(cmsConfig));
+      await api('/api/admin/settings/cms', { method: 'PUT', json: cmsConfig });
       applyCmsToPage();
-
-      const form = document.createElement('form');
-      form.action = GOOGLE_SHEET_SCRIPT_URL;
-      form.method = 'POST';
-      form.target = 'hidden_iframe';
-      form.style.display = 'none';
-
-      let iframe = document.getElementById('hidden_iframe');
-      if (!iframe) {
-        iframe = document.createElement('iframe');
-        iframe.name = 'hidden_iframe';
-        iframe.id = 'hidden_iframe';
-        iframe.style.display = 'none';
-        document.body.appendChild(iframe);
-      }
-
-      const actionInput = document.createElement('input');
-      actionInput.type = 'hidden';
-      actionInput.name = 'action';
-      actionInput.value = 'updateConfig';
-      form.appendChild(actionInput);
-
-      const configInput = document.createElement('input');
-      configInput.type = 'hidden';
-      configInput.name = 'config';
-      configInput.value = JSON.stringify(cmsConfig);
-      form.appendChild(configInput);
-
-      document.body.appendChild(form);
-      form.submit();
-      document.body.removeChild(form);
     }
 
     async function saveCmsChanges() {
@@ -1306,7 +1275,7 @@
         alert('Contenuti salvati e pubblicati online con successo! 🎉');
       } catch (err) {
         console.error(err);
-        alert('Errore durante l\'invio al cloud.');
+        alert('Errore durante il salvataggio: ' + err.message);
       }
 
       saveBtn.disabled = false;
@@ -1322,14 +1291,21 @@
       styleConfig.bodySize = document.getElementById('styleBodySize').value;
       styleConfig.titleSize = document.getElementById('styleTitleSize').value;
 
-      localStorage.setItem('wedding_style_config', JSON.stringify(styleConfig));
       applyStyleToPage();
-      alert('Stile, colori e grandezza font aggiornati!');
+      api('/api/admin/settings/style', { method: 'PUT', json: styleConfig })
+        .then(() => alert('Stile, colori e grandezza font aggiornati per tutti!'))
+        .catch(err => alert('Errore durante il salvataggio: ' + err.message));
     }
 
-    function resetStyleDefaults() {
-      localStorage.removeItem('wedding_style_config');
-      location.reload();
+    async function resetStyleDefaults() {
+      try {
+        await api('/api/admin/settings/style', { method: 'DELETE' });
+        styleConfig = Object.assign({}, defaultStyleConfig);
+        applyStyleToPage();
+        alert('Stile predefinito ripristinato.');
+      } catch (err) {
+        alert('Errore: ' + err.message);
+      }
     }
 
     async function saveAudioConfig() {
@@ -1341,8 +1317,12 @@
       }
 
       cmsConfig.AudioUrl = audioInputVal;
-      await pushCmsToCloud();
-      alert('Brano audio salvato e aggiornato online! 🎵');
+      try {
+        await pushCmsToCloud();
+        alert('Brano audio salvato e aggiornato online! 🎵');
+      } catch (err) {
+        alert('Errore durante il salvataggio: ' + err.message);
+      }
     }
 
     function generateRandomChallenge() {
@@ -1361,16 +1341,12 @@
         return;
       }
 
-      const challengeData = {
-        id: Date.now().toString(),
-        name: name,
-        challenge: currentGeneratedChallenge,
-        proof: proof,
-        timestamp: new Date().toLocaleString('it-IT')
-      };
-
-      submittedChallenges.push(challengeData);
-      localStorage.setItem('wedding_challenges_simona_marco', JSON.stringify(submittedChallenges));
+      try {
+        await api('/api/challenges', { method: 'POST', json: { name, proof, challenge: currentGeneratedChallenge } });
+      } catch (err) {
+        alert('Invio non riuscito: ' + err.message);
+        return;
+      }
 
       confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
       alert('Sfida inviata agli sposi! La verificheranno al più presto 🎉');
@@ -1438,12 +1414,11 @@
           cmsConfig.BgImageData = compressedBase64;
 
           await pushCmsToCloud();
-
           alert('Sfondo salvato e pubblicato online con successo! Ora è visibile anche su tutti gli smartphone 🎉');
           toggleAdminModal();
         } catch (err) {
           console.error(err);
-          alert('Errore durante l\'elaborazione dell\'immagine.');
+          alert('Errore durante il salvataggio dello sfondo: ' + err.message);
         } finally {
           btn.disabled = false;
           btn.innerText = "Applica e Salva Sfondo";
@@ -1455,7 +1430,7 @@
 
     async function removeCustomBackground() {
       cmsConfig.BgImageData = '';
-      await pushCmsToCloud();
+      try { await pushCmsToCloud(); } catch (err) { alert('Errore: ' + err.message); return; }
       alert('Sfondo personalizzato rimosso per tutti.');
       toggleAdminModal();
     }
@@ -1509,49 +1484,35 @@
       const partnerDietary = Array.from(document.querySelectorAll('.partner-diet-option:checked')).map(cb => cb.value);
       const partnerNotes = document.getElementById('partnerDietNotes').value.trim();
 
+      const hasPartner = attendance === 'attending' && document.getElementById('hasPartner').checked;
+      const hasKids = attendance === 'attending' && document.getElementById('hasKids').checked;
       const newEntry = {
-        id: Date.now().toString(),
         name: document.getElementById('guestName').value.trim(),
         contact: document.getElementById('guestContact').value.trim(),
         attendance: attendance,
         mainDietary: mainDietary,
         mainNotes: mainNotes,
-        hasPartner: attendance === 'attending' ? document.getElementById('hasPartner').checked : false,
-        partnerName: attendance === 'attending' && document.getElementById('hasPartner').checked ? document.getElementById('partnerName').value.trim() : '',
-        partnerDietary: attendance === 'attending' && document.getElementById('hasPartner').checked ? partnerDietary : [],
-        partnerNotes: attendance === 'attending' && document.getElementById('hasPartner').checked ? partnerNotes : '',
-        hasKids: attendance === 'attending' ? document.getElementById('hasKids').checked : false,
-        kidsCount: attendance === 'attending' && document.getElementById('hasKids').checked ? parseInt(document.getElementById('kidsCount').value) || 0 : 0,
-        highChairCount: attendance === 'attending' && document.getElementById('hasKids').checked ? parseInt(document.getElementById('highChairCount').value) || 0 : 0,
-        kidsNotes: attendance === 'attending' && document.getElementById('hasKids').checked ? document.getElementById('kidsMenuNotes').value.trim() : '',
+        hasPartner: hasPartner,
+        partnerName: hasPartner ? document.getElementById('partnerName').value.trim() : '',
+        partnerDietary: hasPartner ? partnerDietary : [],
+        partnerNotes: hasPartner ? partnerNotes : '',
+        hasKids: hasKids,
+        kidsCount: hasKids ? parseInt(document.getElementById('kidsCount').value) || 0 : 0,
+        highChairCount: hasKids ? parseInt(document.getElementById('highChairCount').value) || 0 : 0,
+        kidsNotes: hasKids ? document.getElementById('kidsMenuNotes').value.trim() : '',
         song: attendance === 'attending' ? document.getElementById('songRequest').value.trim() : '',
-        message: document.getElementById('guestMessage').value.trim(),
-        tableId: null
+        message: document.getElementById('guestMessage').value.trim()
       };
 
-      let formattedDietarySummary = `${newEntry.name}: ${mainDietary.join(', ')} ${mainNotes ? '(' + mainNotes + ')' : ''}`;
-      if (newEntry.hasPartner) {
-        formattedDietarySummary += ` | ${newEntry.partnerName || 'Accompagnatore'}: ${partnerDietary.join(', ')} ${partnerNotes ? '(' + partnerNotes + ')' : ''}`;
-      }
-      if (newEntry.hasKids && newEntry.kidsNotes) {
-        formattedDietarySummary += ` | Note Bimbi: ${newEntry.kidsNotes}`;
-      }
-
-      newEntry.formattedDietarySummary = formattedDietarySummary;
-
       try {
-        await fetch(GOOGLE_SHEET_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(newEntry)
-        });
+        await api('/api/rsvp', { method: 'POST', json: newEntry });
       } catch (err) {
-        console.error('Errore invio Google Sheet:', err);
+        alert('Non siamo riusciti a registrare la tua risposta: ' + err.message + '. Riprova tra poco!');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Invia Conferma RSVP</span>`;
+        lucide.createIcons();
+        return;
       }
-
-      guestResponses.push(newEntry);
-      saveData();
 
       confetti({
         particleCount: 90,
@@ -1576,9 +1537,22 @@
       toggleAttendanceFields(true);
     }
 
-    function saveData() {
-      localStorage.setItem('wedding_guests_simona_marco', JSON.stringify(guestResponses));
-      localStorage.setItem('wedding_tables_simona_marco', JSON.stringify(tables));
+    async function loadAdminData() {
+      const data = await api('/api/admin/data');
+      guestResponses = data.guests;
+      tables = data.tables;
+      submittedChallenges = data.challenges;
+    }
+
+    async function refreshAdmin(view) {
+      try {
+        await loadAdminData();
+      } catch (err) {
+        alert(err.message);
+      }
+      renderAdminData();
+      if (view === 'tables') renderTablesDashboard();
+      if (view === 'challenges') renderChallengesDashboard();
     }
 
     function toggleAdminModal() {
@@ -1587,11 +1561,21 @@
       cancelSetupPin();
     }
 
-    function verifyPin() {
+    async function verifyPin() {
       const enteredPin = document.getElementById('adminPin').value;
-      const savedPin = localStorage.getItem('wedding_admin_pin') || '1234';
+      try {
+        const res = await api('/api/admin/login', { method: 'POST', json: { pin: enteredPin } });
+        adminToken = res.token;
+        sessionStorage.setItem('wedding_admin_token', adminToken);
+        document.getElementById('adminPin').value = '';
+        await loadAdminData();
+      } catch (err) {
+        alert(err.message);
+        return;
+      }
+      renderGallery();
 
-      if (enteredPin === savedPin) {
+      {
         document.getElementById('pinView').classList.add('hidden');
         document.getElementById('adminDashboard').classList.remove('hidden');
         
@@ -1619,8 +1603,6 @@
         if (styleConfig.titleSize) document.getElementById('styleTitleSize').value = styleConfig.titleSize;
 
         renderAdminData();
-      } else {
-        alert('PIN errato!');
       }
     }
 
@@ -1632,20 +1614,6 @@
     function cancelForgotPin() {
       document.getElementById('forgotPinContainer').classList.add('hidden');
       document.getElementById('pinPromptContainer').classList.remove('hidden');
-      document.getElementById('recoveryAnswerInput').value = '';
-    }
-
-    function verifyRecoveryAnswer() {
-      const answer = document.getElementById('recoveryAnswerInput').value.trim().toLowerCase();
-      const savedSecret = (localStorage.getItem('wedding_admin_secret') || 'fido').toLowerCase();
-
-      if (answer === savedSecret) {
-        alert('Risposta corretta! Ora puoi impostare un nuovo PIN.');
-        cancelForgotPin();
-        showSetupPin();
-      } else {
-        alert('Parola segreta errata.');
-      }
     }
 
     function showSetupPin() {
@@ -1658,23 +1626,29 @@
     function cancelSetupPin() {
       document.getElementById('setupPinContainer').classList.add('hidden');
       document.getElementById('pinPromptContainer').classList.remove('hidden');
+      if (adminToken && document.getElementById('adminDashboard').classList.contains('hidden') && !document.getElementById('adminModal').classList.contains('hidden')) {
+        document.getElementById('pinView').classList.add('hidden');
+        document.getElementById('adminDashboard').classList.remove('hidden');
+      }
     }
 
-    function saveNewPinConfig() {
+    async function saveNewPinConfig() {
       const newPin = document.getElementById('newPinInput').value.trim();
-      const newSecret = document.getElementById('newSecretWord').value.trim();
-
-      if (!newPin || !newSecret) {
-        alert('Inserisci sia il nuovo PIN che la parola segreta.');
+      if (!adminToken) {
+        alert('Accedi prima con il PIN attuale.');
         return;
       }
-
-      localStorage.setItem('wedding_admin_pin', newPin);
-      localStorage.setItem('wedding_admin_secret', newSecret);
+      try {
+        await api('/api/admin/pin', { method: 'POST', json: { newPin } });
+      } catch (err) {
+        alert(err.message);
+        return;
+      }
       alert('PIN aggiornato con successo!');
       document.getElementById('newPinInput').value = '';
-      document.getElementById('newSecretWord').value = '';
       cancelSetupPin();
+      document.getElementById('pinView').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
     }
 
     function switchAdminTab(tab) {
@@ -1724,22 +1698,21 @@
         const tr = document.createElement('tr');
         tr.className = "hover:bg-sage-50/60";
         tr.innerHTML = `
-          <td class="p-3 font-semibold text-sage-900">${ch.name}<br><span class="text-[10px] text-gray-400 font-normal">${ch.timestamp}</span></td>
-          <td class="p-3 text-sage-800 font-medium">${ch.challenge}</td>
-          <td class="p-3 text-sage-700">${ch.proof}</td>
+          <td class="p-3 font-semibold text-sage-900">${escapeHtml(ch.name)}<br><span class="text-[10px] text-gray-400 font-normal">${escapeHtml(new Date(ch.created_at.replace(' ', 'T') + 'Z').toLocaleString('it-IT'))}</span></td>
+          <td class="p-3 text-sage-800 font-medium">${escapeHtml(ch.challenge)}</td>
+          <td class="p-3 text-sage-700">${escapeHtml(ch.proof)}</td>
           <td class="p-3 text-right">
-            <button onclick="deleteChallenge(${index})" class="text-red-500 hover:text-red-700 text-xs">Rimuovi</button>
+            <button onclick="deleteChallenge('${ch.id}')" class="text-red-500 hover:text-red-700 text-xs">Rimuovi</button>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
-    function deleteChallenge(index) {
+    async function deleteChallenge(id) {
       if (confirm('Rimuovere questa sfida?')) {
-        submittedChallenges.splice(index, 1);
-        localStorage.setItem('wedding_challenges_simona_marco', JSON.stringify(submittedChallenges));
-        renderChallengesDashboard();
+        try { await api('/api/admin/challenges/' + id, { method: 'DELETE' }); } catch (err) { alert(err.message); }
+        refreshAdmin('challenges');
       }
     }
 
@@ -1769,22 +1742,22 @@
         tr.className = "hover:bg-sage-50/60";
 
         let dietDetailsHtml = `<div class="space-y-1 text-[11px]">`;
-        dietDetailsHtml += `<div><strong>${g.name}:</strong> ${g.mainDietary && g.mainDietary.length > 0 ? g.mainDietary.join(', ') : 'Nessuna'} ${g.mainNotes ? '<span class="italic">(' + g.mainNotes + ')</span>' : ''}</div>`;
+        dietDetailsHtml += `<div><strong>${escapeHtml(g.name)}:</strong> ${g.mainDietary && g.mainDietary.length > 0 ? escapeHtml(g.mainDietary.join(', ')) : 'Nessuna'} ${g.mainNotes ? '<span class="italic">(' + escapeHtml(g.mainNotes) + ')</span>' : ''}</div>`;
         if (g.hasPartner) {
-          dietDetailsHtml += `<div><strong>${g.partnerName || 'Accompagnatore'}:</strong> ${g.partnerDietary && g.partnerDietary.length > 0 ? g.partnerDietary.join(', ') : 'Nessuna'} ${g.partnerNotes ? '<span class="italic">(' + g.partnerNotes + ')</span>' : ''}</div>`;
+          dietDetailsHtml += `<div><strong>${escapeHtml(g.partnerName || 'Accompagnatore')}:</strong> ${g.partnerDietary && g.partnerDietary.length > 0 ? escapeHtml(g.partnerDietary.join(', ')) : 'Nessuna'} ${g.partnerNotes ? '<span class="italic">(' + escapeHtml(g.partnerNotes) + ')</span>' : ''}</div>`;
         }
         if (g.hasKids && g.kidsNotes) {
-          dietDetailsHtml += `<div><strong>Bimbi:</strong> ${g.kidsNotes}</div>`;
+          dietDetailsHtml += `<div><strong>Bimbi:</strong> ${escapeHtml(g.kidsNotes)}</div>`;
         }
         dietDetailsHtml += `</div>`;
 
         tr.innerHTML = `
-          <td class="p-3 font-semibold text-sage-900">${g.name}<br><span class="text-[10px] text-gray-500 font-normal">${g.contact}</span></td>
+          <td class="p-3 font-semibold text-sage-900">${escapeHtml(g.name)}<br><span class="text-[10px] text-gray-500 font-normal">${escapeHtml(g.contact)}</span></td>
           <td class="p-3">${g.attendance === 'attending' ? '<span class="bg-green-100 text-green-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Presente</span>' : '<span class="bg-red-100 text-red-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Assente</span>'}</td>
-          <td class="p-3">${g.hasPartner ? g.partnerName || 'Sì' : 'No'}</td>
+          <td class="p-3">${g.hasPartner ? escapeHtml(g.partnerName || 'Sì') : 'No'}</td>
           <td class="p-3">${g.hasKids ? `${g.kidsCount} bimbi (${g.highChairCount} seggioloni)` : 'No'}</td>
           <td class="p-3 text-red-800 font-medium">${dietDetailsHtml}</td>
-          <td class="p-3 text-gray-600">${g.song ? '🎵 ' + g.song : ''} ${g.message ? '💬 ' + g.message : ''}</td>
+          <td class="p-3 text-gray-600">${g.song ? '🎵 ' + escapeHtml(g.song) : ''} ${g.message ? '💬 ' + escapeHtml(g.message) : ''}</td>
           <td class="p-3 text-right">
             <button onclick="deleteGuest('${g.id}')" class="text-red-500 hover:text-red-700 text-xs">Elimina</button>
           </td>
@@ -1799,11 +1772,10 @@
       document.getElementById('statDeclined').innerText = declined;
     }
 
-    function deleteGuest(id) {
+    async function deleteGuest(id) {
       if (confirm('Eliminare questa risposta?')) {
-        guestResponses = guestResponses.filter(g => g.id !== id);
-        saveData();
-        renderAdminData();
+        try { await api('/api/admin/guests/' + id, { method: 'DELETE' }); } catch (err) { alert(err.message); }
+        refreshAdmin();
       }
     }
 
@@ -1815,12 +1787,17 @@
     }
 
     function exportCSV() {
-      let csv = 'Nome Ospite,Contatto,Presenza,Accompagnatore,Bambini,Seggioloni,Dettaglio Intolleranze per Persona,Canzone,Messaggio,Tavolo\n';
+      const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const dietOf = g => {
+        let s = `${g.name}: ${(g.mainDietary || []).join(', ') || 'Nessuna'}${g.mainNotes ? ' (' + g.mainNotes + ')' : ''}`;
+        if (g.hasPartner) s += ` | ${g.partnerName || 'Accompagnatore'}: ${(g.partnerDietary || []).join(', ') || 'Nessuna'}${g.partnerNotes ? ' (' + g.partnerNotes + ')' : ''}`;
+        if (g.hasKids && g.kidsNotes) s += ` | Bimbi: ${g.kidsNotes}`;
+        return s;
+      };
+      let csv = '\uFEFF' + ['Nome Ospite','Contatto','Presenza','Accompagnatore','Bambini','Seggioloni','Dettaglio Intolleranze per Persona','Canzone','Messaggio','Tavolo'].map(cell).join(';') + '\n';
       guestResponses.forEach(g => {
         const tableObj = tables.find(t => t.id === g.tableId);
-        const tableName = tableObj ? tableObj.name : 'Non Assegnato';
-        const diet = g.formattedDietarySummary ? g.formattedDietarySummary.replace(/,/g, ' ') : '';
-        csv += `"${g.name}","${g.contact}","${g.attendance}","${g.hasPartner ? g.partnerName : ''}","${g.hasKids ? g.kidsCount : 0}","${g.highChairCount}","${diet}","${g.song.replace(/,/g, ' ')}","${g.message.replace(/,/g, ' ')}","${tableName}"\n`;
+        csv += [g.name, g.contact, g.attendance === 'attending' ? 'Presente' : 'Assente', g.hasPartner ? g.partnerName : '', g.kidsCount || 0, g.highChairCount || 0, dietOf(g), g.song, g.message, tableObj ? tableObj.name : 'Non Assegnato'].map(cell).join(';') + '\n';
       });
 
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1832,33 +1809,25 @@
       document.body.removeChild(link);
     }
 
-    function addTable() {
+    async function addTable() {
       const name = document.getElementById('newTableName').value.trim();
       const capacity = parseInt(document.getElementById('newTableCapacity').value) || 10;
       if (!name) return alert('Inserisci il nome del tavolo');
-
-      tables.push({ id: 't_' + Date.now(), name, capacity });
+      try { await api('/api/admin/tables', { method: 'POST', json: { name, capacity } }); } catch (err) { alert(err.message); }
       document.getElementById('newTableName').value = '';
-      saveData();
-      renderTablesDashboard();
+      refreshAdmin('tables');
     }
 
-    function deleteTable(tableId) {
+    async function deleteTable(tableId) {
       if (confirm('Eliminare questo tavolo?')) {
-        tables = tables.filter(t => t.id !== tableId);
-        guestResponses.forEach(g => { if (g.tableId === tableId) g.tableId = null; });
-        saveData();
-        renderTablesDashboard();
+        try { await api('/api/admin/tables/' + tableId, { method: 'DELETE' }); } catch (err) { alert(err.message); }
+        refreshAdmin('tables');
       }
     }
 
-    function assignGuestToTable(guestId, tableId) {
-      const guest = guestResponses.find(g => g.id === guestId);
-      if (guest) {
-        guest.tableId = tableId || null;
-        saveData();
-        renderTablesDashboard();
-      }
+    async function assignGuestToTable(guestId, tableId) {
+      try { await api('/api/admin/guests/' + guestId + '/table', { method: 'PUT', json: { tableId: tableId || null } }); } catch (err) { alert(err.message); }
+      refreshAdmin('tables');
     }
 
     function renderTablesDashboard() {
@@ -1886,15 +1855,15 @@
         card.innerHTML = `
           <div class="flex justify-between items-start">
             <div>
-              <p class="font-bold text-xs text-sage-900">${g.name}</p>
-              <p class="text-[10px] text-sage-600">${groupNames.join(', ')} (${groupCount} posti)</p>
+              <p class="font-bold text-xs text-sage-900">${escapeHtml(g.name)}</p>
+              <p class="text-[10px] text-sage-600">${escapeHtml(groupNames.join(', '))} (${groupCount} posti)</p>
             </div>
             <span class="bg-sage-200 text-sage-800 text-[10px] font-bold px-2 py-0.5 rounded-full">${groupCount} p.</span>
           </div>
           
           <select onchange="assignGuestToTable('${g.id}', this.value)" class="text-xs p-1.5 rounded-lg border border-sage-300 w-full bg-white">
             <option value="">Scegli tavolo...</option>
-            ${tables.map(t => `<option value="${t.id}">${t.name} (${getTableOccupancy(t.id)}/${t.capacity})</option>`).join('')}
+            ${tables.map(t => `<option value="${t.id}">${escapeHtml(t.name)} (${getTableOccupancy(t.id)}/${t.capacity})</option>`).join('')}
           </select>
         `;
         unassignedContainer.appendChild(card);
@@ -1921,7 +1890,7 @@
           <div>
             <div class="flex justify-between items-center mb-2 pb-2 border-b border-sage-100">
               <div>
-                <h5 class="font-serif font-bold text-base text-sage-900">${t.name}</h5>
+                <h5 class="font-serif font-bold text-base text-sage-900">${escapeHtml(t.name)}</h5>
                 <span class="text-[10px] font-medium text-sage-600">Capienza: ${t.capacity} posti</span>
               </div>
               <div class="text-right">
@@ -1938,7 +1907,7 @@
                 if (g.hasKids) text += ` + ${g.kidsCount} bimbi`;
                 return `
                   <div class="flex justify-between items-center text-xs bg-sage-50 p-1.5 rounded-lg border border-sage-100">
-                    <span class="font-medium text-sage-800">${text}</span>
+                    <span class="font-medium text-sage-800">${escapeHtml(text)}</span>
                     <button onclick="assignGuestToTable('${g.id}', null)" class="text-red-400 hover:text-red-600 text-xs px-1">✕</button>
                   </div>
                 `;
@@ -1966,6 +1935,108 @@
         if (g.hasKids) count += g.kidsCount;
       });
       return count;
+    }
+
+    // ---------- Galleria foto (Cloudflare R2) ----------
+    async function loadGallery() {
+      try {
+        const data = await api('/api/photos');
+        galleryPhotos = data.photos;
+      } catch (err) {
+        console.warn('Galleria non disponibile:', err);
+        galleryPhotos = [];
+      }
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('photoGrid');
+      grid.innerHTML = '';
+      document.getElementById('photoEmpty').classList.toggle('hidden', galleryPhotos.length > 0);
+      galleryPhotos.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'relative aspect-square overflow-hidden rounded-xl border border-sage-200 bg-sage-50';
+        btn.onclick = () => openLightbox(p);
+        btn.innerHTML = `<img src="${p.url}" alt="${escapeHtml(p.caption || 'Foto del matrimonio')}" loading="lazy" class="w-full h-full object-cover hover:scale-105 transition">`;
+        grid.appendChild(btn);
+      });
+    }
+
+    async function uploadPhotos(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const label = document.getElementById('photoUploadLabel');
+      const uploader = document.getElementById('photoUploader').value.trim();
+      const caption = document.getElementById('photoCaption').value.trim();
+      let done = 0, failed = 0;
+      for (const file of files) {
+        label.innerText = `Caricamento ${done + failed + 1} di ${files.length}...`;
+        try {
+          const blob = await resizeImageToBlob(file, 2000, 0.85);
+          const form = new FormData();
+          form.append('file', blob, 'foto.jpg');
+          form.append('uploader', uploader);
+          form.append('caption', caption);
+          await api('/api/photos', { method: 'POST', body: form });
+          done++;
+        } catch (err) {
+          console.error(err);
+          failed++;
+        }
+      }
+      label.innerText = 'Scegli e carica le foto';
+      document.getElementById('photoInput').value = '';
+      if (done) confetti({ particleCount: 60, spread: 60, origin: { y: 0.7 } });
+      if (failed) alert(`${failed} foto non sono state caricate. Riprova!`);
+      loadGallery();
+    }
+
+    function resizeImageToBlob(file, maxSide, quality) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          const scale = Math.min(1, maxSide / Math.max(width, height));
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(b => b ? resolve(b) : reject(new Error('Conversione non riuscita')), 'image/jpeg', quality);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Immagine non leggibile')); };
+        img.src = url;
+      });
+    }
+
+    function openLightbox(photo) {
+      currentLightboxPhoto = photo;
+      document.getElementById('lightboxImg').src = photo.url;
+      const who = photo.uploader ? `📷 ${photo.uploader}` : '';
+      document.getElementById('lightboxCaption').innerText = [photo.caption, who].filter(Boolean).join(' • ');
+      document.getElementById('lightboxDownload').href = photo.url;
+      document.getElementById('lightboxDelete').classList.toggle('hidden', !adminToken);
+      document.getElementById('photoLightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('photoLightbox').classList.add('hidden');
+      currentLightboxPhoto = null;
+    }
+
+    async function deletePhoto() {
+      if (!currentLightboxPhoto || !confirm('Eliminare questa foto per tutti?')) return;
+      try {
+        await api('/api/admin/photos/' + currentLightboxPhoto.id, { method: 'DELETE' });
+      } catch (err) {
+        alert(err.message);
+        return;
+      }
+      closeLightbox();
+      loadGallery();
     }
   </script>
 </body>
