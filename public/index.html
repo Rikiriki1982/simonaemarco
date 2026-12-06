@@ -384,9 +384,9 @@
       <div class="card-watercolor p-5 rounded-2xl">
         <h3 class="font-serif font-bold text-base text-sage-900 flex items-center space-x-2 mb-1">
           <i data-lucide="phone-call" class="w-4 h-4 text-gold"></i>
-          <span>A chi posso rivolgermi il giorno del matrimonio in caso di emergenza?</span>
+          <span id="faqEmergencyTitle">A chi posso rivolgermi il giorno del matrimonio in caso di emergenza?</span>
         </h3>
-        <p id="faqEmergencyText" class="text-xs text-sage-700 pl-6">Potete contattare i nostri testimoni o coordinatori di sala ai numeri di emergenza che trovate qui sotto.</p>
+        <p id="faqEmergencyText" class="text-xs text-sage-700 pl-6 whitespace-pre-line">Potete contattare i nostri testimoni o coordinatori di sala ai numeri di emergenza che trovate qui sotto.</p>
       </div>
     </div>
   </section>
@@ -394,9 +394,9 @@
   <!-- CONTATTI UTILI GIORNO NOZZE -->
   <section class="py-6 px-4 max-w-3xl mx-auto w-full">
     <div class="bg-sage-100/60 border border-sage-200 rounded-2xl p-5 text-center space-y-2">
-      <h3 class="font-serif font-bold text-sage-900 text-sm uppercase tracking-wider">Numeri Utili per il Giorno delle Nozze</h3>
-      <p class="text-xs text-sage-700">Per qualsiasi imprevisto o ritardo dell'ultimo minuto:</p>
-      <div id="emergencyContactsList" class="flex justify-center gap-6 pt-1 text-xs font-semibold text-sage-900">
+      <h3 id="contactsTitle" class="font-serif font-bold text-sage-900 text-sm uppercase tracking-wider">Numeri Utili per il Giorno delle Nozze</h3>
+      <p id="contactsSubtitle" class="text-xs text-sage-700">Per qualsiasi imprevisto o ritardo dell'ultimo minuto:</p>
+      <div id="emergencyContactsList" class="flex flex-wrap justify-center gap-x-6 gap-y-2 pt-1 text-xs font-semibold text-sage-900">
         <div id="contactWitness1">📞 Testimone (Marco): 333 0000000</div>
         <div id="contactWitness2">📞 Testimone (Simona): 333 0000000</div>
       </div>
@@ -852,18 +852,24 @@
                   <textarea id="cmsFaqDressCode" rows="3" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="Consigliamo un abbigliamento elegante..."></textarea>
                 </div>
                 <div>
-                  <label class="block font-semibold mb-1">Testo FAQ Emergenze</label>
-                  <input type="text" id="cmsFaqEmergency" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="Potete contattare i nostri testimoni...">
+                  <label class="block font-semibold mb-1">Domanda FAQ Emergenze</label>
+                  <input type="text" id="cmsFaqEmergencyTitle" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="A chi posso rivolgermi il giorno del matrimonio in caso di emergenza?">
                 </div>
-                <div class="grid md:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block font-semibold mb-1">Contatto Testimone 1</label>
-                    <input type="text" id="cmsContactWitness1" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="📞 Testimone (Marco): 333 0000000">
-                  </div>
-                  <div>
-                    <label class="block font-semibold mb-1">Contatto Testimone 2</label>
-                    <input type="text" id="cmsContactWitness2" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="📞 Testimone (Simona): 333 0000000">
-                  </div>
+                <div>
+                  <label class="block font-semibold mb-1">Testo FAQ Emergenze</label>
+                  <textarea id="cmsFaqEmergency" rows="3" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="Per qualsiasi emergenza potete contattare la nostra wedding planner..."></textarea>
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1">Titolo riquadro Numeri Utili</label>
+                  <input type="text" id="cmsContactsTitle" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="Numeri Utili per il Giorno delle Nozze">
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1">Sottotitolo riquadro Numeri Utili</label>
+                  <input type="text" id="cmsContactsSubtitle" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="Per qualsiasi imprevisto o ritardo dell'ultimo minuto:">
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1">Contatti utili (uno per riga; il numero diventa cliccabile)</label>
+                  <textarea id="cmsContactsList" rows="4" class="w-full px-3 py-2 rounded-xl border border-sage-200 bg-white" placeholder="📞 Wedding planner: 331 4650867&#10;📞 Testimone (Marco): 333 0000000"></textarea>
                 </div>
               </div>
             </div>
@@ -1157,8 +1163,10 @@
       
       if (cmsConfig.FaqDressCode) document.getElementById('faqDressCodeText').innerHTML = cmsConfig.FaqDressCode;
       if (cmsConfig.FaqEmergency) document.getElementById('faqEmergencyText').innerText = cmsConfig.FaqEmergency;
-      if (cmsConfig.ContactWitness1) document.getElementById('contactWitness1').innerText = cmsConfig.ContactWitness1;
-      if (cmsConfig.ContactWitness2) document.getElementById('contactWitness2').innerText = cmsConfig.ContactWitness2;
+      if (cmsConfig.FaqEmergencyTitle) document.getElementById('faqEmergencyTitle').innerText = cmsConfig.FaqEmergencyTitle;
+      if (cmsConfig.ContactsTitle) document.getElementById('contactsTitle').innerText = cmsConfig.ContactsTitle;
+      if (cmsConfig.ContactsSubtitle !== undefined) document.getElementById('contactsSubtitle').innerText = cmsConfig.ContactsSubtitle;
+      renderEmergencyContacts();
 
       if (cmsConfig.IBAN) document.getElementById('ibanText').innerText = cmsConfig.IBAN;
       if (cmsConfig.GiftOwner) document.getElementById('giftOwner').innerText = cmsConfig.GiftOwner;
@@ -1174,6 +1182,35 @@
         const body = document.getElementById('pageBody');
         body.style.backgroundImage = '';
       }
+    }
+
+    function getEmergencyContactLines() {
+      if (typeof cmsConfig.ContactsList === 'string') {
+        return cmsConfig.ContactsList.split('\n').map(l => l.trim()).filter(Boolean);
+      }
+      return [cmsConfig.ContactWitness1, cmsConfig.ContactWitness2].filter(Boolean);
+    }
+
+    function renderEmergencyContacts() {
+      const box = document.getElementById('emergencyContactsList');
+      box.innerHTML = '';
+      getEmergencyContactLines().forEach(line => {
+        const div = document.createElement('div');
+        const phone = line.match(/\+?\d[\d\s./-]{6,}\d/);
+        if (phone) {
+          const i = line.indexOf(phone[0]);
+          div.appendChild(document.createTextNode(line.slice(0, i)));
+          const a = document.createElement('a');
+          a.href = 'tel:' + phone[0].replace(/[^\d+]/g, '');
+          a.className = 'underline decoration-gold';
+          a.textContent = phone[0];
+          div.appendChild(a);
+          div.appendChild(document.createTextNode(line.slice(i + phone[0].length)));
+        } else {
+          div.textContent = line;
+        }
+        box.appendChild(div);
+      });
     }
 
     function applyStyleToPage() {
@@ -1265,8 +1302,10 @@
       cmsConfig.LocDesc = document.getElementById('cmsLocDesc').value.trim();
       cmsConfig.FaqDressCode = document.getElementById('cmsFaqDressCode').value.trim();
       cmsConfig.FaqEmergency = document.getElementById('cmsFaqEmergency').value.trim();
-      cmsConfig.ContactWitness1 = document.getElementById('cmsContactWitness1').value.trim();
-      cmsConfig.ContactWitness2 = document.getElementById('cmsContactWitness2').value.trim();
+      cmsConfig.FaqEmergencyTitle = document.getElementById('cmsFaqEmergencyTitle').value.trim();
+      cmsConfig.ContactsTitle = document.getElementById('cmsContactsTitle').value.trim();
+      cmsConfig.ContactsSubtitle = document.getElementById('cmsContactsSubtitle').value.trim();
+      cmsConfig.ContactsList = document.getElementById('cmsContactsList').value.trim();
       cmsConfig.IBAN = document.getElementById('cmsIban').value.trim();
       cmsConfig.GiftOwner = document.getElementById('cmsGiftOwner').value.trim();
       cmsConfig.GiftBank = document.getElementById('cmsGiftBank').value.trim();
@@ -1658,8 +1697,10 @@
         document.getElementById('cmsLocDesc').value = cmsConfig.LocDesc || '';
         document.getElementById('cmsFaqDressCode').value = cmsConfig.FaqDressCode || '';
         document.getElementById('cmsFaqEmergency').value = cmsConfig.FaqEmergency || '';
-        document.getElementById('cmsContactWitness1').value = cmsConfig.ContactWitness1 || '';
-        document.getElementById('cmsContactWitness2').value = cmsConfig.ContactWitness2 || '';
+        document.getElementById('cmsFaqEmergencyTitle').value = cmsConfig.FaqEmergencyTitle || document.getElementById('faqEmergencyTitle').innerText;
+        document.getElementById('cmsContactsTitle').value = cmsConfig.ContactsTitle || document.getElementById('contactsTitle').innerText;
+        document.getElementById('cmsContactsSubtitle').value = cmsConfig.ContactsSubtitle !== undefined ? cmsConfig.ContactsSubtitle : document.getElementById('contactsSubtitle').innerText;
+        document.getElementById('cmsContactsList').value = getEmergencyContactLines().join('\n');
         document.getElementById('cmsIban').value = cmsConfig.IBAN || '';
         document.getElementById('cmsGiftOwner').value = cmsConfig.GiftOwner || '';
         document.getElementById('cmsGiftBank').value = cmsConfig.GiftBank || '';
