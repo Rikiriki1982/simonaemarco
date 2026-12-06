@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "simonaemarco",
+  "account_id": "03fdd1d61c6c321027aae36e1e737b22",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
