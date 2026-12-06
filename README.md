@@ -8,7 +8,14 @@ Sito-invito ospitato su **Cloudflare Workers**:
 - **R2** (bucket `simonaemarco-foto`): foto caricate dagli invitati, visibili nella Galleria dell'invito.
 - Area sposi: il PIN è verificato dal server. `ADMIN_PIN` è il PIN di emergenza, che funziona sempre. Dall'area sposi si può impostare un PIN personale di almeno 6 caratteri.
 
-## Primo deploy (una sola volta)
+## Primo deploy dal pannello Cloudflare (senza installare nulla)
+
+1. dash.cloudflare.com → Workers e Pages → **Crea applicazione** → **Importa un repository** → collega GitHub e scegli `simonaemarco`.
+2. Ramo di produzione: `cloudflare-migrazione` (o `main` dopo il merge). Lascia i comandi di build/deploy predefiniti (`npx wrangler deploy`) e conferma.
+3. Il primo deploy crea da solo il database D1 e il bucket R2. Le tabelle vengono create dal Worker alla prima visita.
+4. Nel Worker `simonaemarco` → Impostazioni → Variabili e segreti → aggiungi un **Segreto** `ADMIN_PIN` con il PIN degli sposi.
+
+## Primo deploy da riga di comando (alternativa)
 
 Serve Node.js 20 o superiore e un account Cloudflare.
 

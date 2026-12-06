@@ -16,6 +16,7 @@ export default {
       return env.ASSETS.fetch(request);
     }
     try {
+      await ensureSchema(env);
       return await route(request, env, url);
     } catch (err) {
       if (err instanceof HttpError) return json({ error: err.message }, err.status);
@@ -24,6 +25,34 @@ export default {
     }
   },
 };
+
+// Crea le tabelle al primo utilizzo (stesso schema di migrations/0001_init.sql),
+// così il deploy dal pannello Cloudflare non richiede comandi aggiuntivi.
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS guests (id TEXT PRIMARY KEY, data TEXT NOT NULL, table_id TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS wedding_tables (id TEXT PRIMARY KEY, name TEXT NOT NULL, capacity INTEGER NOT NULL DEFAULT 10, position INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, name TEXT NOT NULL, challenge TEXT NOT NULL, proof TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, r2_key TEXT NOT NULL, uploader TEXT, caption TEXT, content_type TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+];
+let schemaReady = null;
+
+function ensureSchema(env) {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      const done = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'").first();
+      if (done) return;
+      await env.DB.batch(SCHEMA.map((sql) => env.DB.prepare(sql)));
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO wedding_tables (id, name, capacity, position) VALUES ('t1','Tavolo Olivo',10,1), ('t2','Tavolo Eucalipto',8,2), ('t3','Tavolo Lavanda',10,3)"
+      ).run();
+    })().catch((err) => {
+      schemaReady = null;
+      throw err;
+    });
+  }
+  return schemaReady;
+}
 
 class HttpError extends Error {
   constructor(status, message) {
