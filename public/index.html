@@ -143,6 +143,50 @@
     header.sticky { background: rgba(255, 250, 244, 0.82) !important; }
     body.has-video section > div > h1, body.has-video section h2, body.has-video #heroQuote, body.has-video section > .text-center p, body.has-video #programSub { text-shadow: 0 0 14px rgba(255,250,244,.95), 0 0 4px rgba(255,250,244,.9); }
     footer { background: rgba(255, 250, 244, 0.75); backdrop-filter: blur(6px); }
+
+    /* ---- Leggibilità: pannelli "vetro" dietro i testi fuori dalle carte ---- */
+    .hero-glass { background: rgba(255,251,245,.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(201,169,110,.32); border-radius: 2rem; padding: 2rem 1.25rem 2.25rem;
+      box-shadow: 0 14px 40px -12px rgba(90,110,130,.25); }
+    section > .text-center.mb-10, section#faq > .text-center.mb-8 { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto;
+      background: rgba(255,251,245,.84); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      padding: .9rem 1.6rem; border-radius: 1.25rem; border: 1px solid rgba(201,169,110,.28); }
+    .bg-sage-100\/60 { background-color: rgba(240,244,240,.92) !important; backdrop-filter: blur(8px); }
+    body.has-video section > div > h1, body.has-video section h2, body.has-video #heroQuote, body.has-video section > .text-center p, body.has-video #programSub { text-shadow: none; }
+
+    /* ---- Ingresso nel mulino dopo la conferma ---- */
+    #millScene { transition: transform 1.8s cubic-bezier(.6,0,.9,.45), filter 1.8s ease-in; }
+    body.entering-mill #millScene { transform: scale(7); filter: blur(4px) brightness(1.2); }
+    #millFlash { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0;
+      background: radial-gradient(circle at var(--fx,60%) var(--fy,50%), #fffaf0 0%, #fbeed6 55%, #f3dcc2 100%);
+      transition: opacity .9s ease-out; }
+    body.entering-mill #millFlash { opacity: 1; transition: opacity .8s ease-in 1.05s; }
+    #millInside { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; display: none;
+      background:
+        radial-gradient(ellipse at 50% 30%, rgba(255,232,190,.95) 0%, rgba(248,214,178,.55) 35%, transparent 70%),
+        repeating-linear-gradient(90deg, rgba(150,110,80,.10) 0 2px, transparent 2px 140px),
+        linear-gradient(180deg, #e9d3bb 0%, #f6e6d4 40%, #f3e2e4 75%, #e5e6ef 100%); }
+    #millInside::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 14vh;
+      background: repeating-linear-gradient(180deg, #a88466 0 18px, #8d6c52 18px 22px, transparent 22px 60px); opacity: .55; }
+    #millInside .mi-photo { position: absolute; inset: -4%; background-size: cover; background-position: center; opacity: 0;
+      transition: opacity .6s; animation: msKenBurns 45s ease-in-out infinite alternate; }
+    body.has-inside-photo #millInside .mi-photo { opacity: 1; }
+    #millInside::after { content: ''; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(251,246,236,.35) 0%, rgba(246,233,228,.20) 50%, rgba(251,246,236,.35) 100%); }
+    #millInside .mi-light { position: absolute; width: 12px; height: 12px; border-radius: 50%; z-index: 1;
+      background: radial-gradient(circle, #fff6d8 0%, #ffd98a 45%, rgba(255,217,138,0) 70%);
+      box-shadow: 0 0 18px 6px rgba(255,214,140,.55); animation: miTwinkle var(--t,3s) ease-in-out infinite; animation-delay: var(--d,0s); }
+    @keyframes miTwinkle { 0%,100% { opacity: .45; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+    body.inside-mill #millScene { display: none; }
+    body.inside-mill #millInside { display: block; animation: miIn 1.8s cubic-bezier(.2,.7,.3,1); }
+    @keyframes miIn { from { transform: scale(1.2); filter: blur(6px); } to { transform: scale(1); filter: none; } }
+    #millToggle { position: fixed; left: 14px; bottom: 14px; z-index: 40; display: none; font-size: 12px; padding: .5rem .9rem;
+      border-radius: 999px; background: rgba(255,251,245,.9); border: 1px solid rgba(201,169,110,.4); color: #3d4f3d;
+      box-shadow: 0 6px 18px -6px rgba(90,110,130,.35); backdrop-filter: blur(6px); }
+    body.inside-mill #millToggle { display: inline-block; }
+    @media (prefers-reduced-motion: reduce) {
+      #millScene { transition: none; } body.inside-mill #millInside { animation: none; } #millInside .mi-light, #millInside .mi-photo { animation: none; }
+    }
   </style>
 </head>
 
@@ -313,6 +357,10 @@
       <span style="left:91%; --t:19s; --delay:-1s"></span>
     </div>
   </div>
+  <!-- interno del mulino (dopo la conferma) -->
+  <div id="millInside" aria-hidden="true"><div class="mi-photo"></div></div>
+  <div id="millFlash" aria-hidden="true"></div>
+  <button id="millToggle" type="button" onclick="leaveMill()">🌿 Torna al fiume</button>
 
   <!-- Audio Player MP3 Sottofondo -->
   <audio id="bgAudioPlayer" loop class="hidden"></audio>
@@ -348,7 +396,7 @@
 
   <!-- Hero Section -->
   <section class="relative pt-12 pb-16 px-4 text-center overflow-hidden">
-    <div class="max-w-3xl mx-auto relative z-10">
+    <div class="max-w-3xl mx-auto relative z-10 hero-glass">
       
       <div class="flex justify-center items-center space-x-3 mb-4">
         <span class="h-px w-12 bg-gold/50"></span>
@@ -1342,6 +1390,7 @@
       }
 
       setupMillVideo();
+      try { if (localStorage.getItem('sm_inside_mill') === '1') enterMill(false); } catch (e) {}
       applyCmsToPage();
       startCountdown();
       loadGallery();
@@ -1442,6 +1491,69 @@
         }
         box.appendChild(div);
       });
+    }
+
+    // ---- Ingresso nel mulino dopo la conferma ----
+    const MILL_DOOR = { x: 0.635, y: 0.47 };   // punto del mulino (nell'immagine) verso cui si "entra"
+    function millDoorScreenPoint() {
+      const v = document.getElementById('millVideo');
+      const W = window.innerWidth, H = window.innerHeight;
+      const vw = v.videoWidth || 1600, vh = v.videoHeight || 900;
+      const scale = Math.max(W / vw, H / vh);
+      const dw = vw * scale, dh = vh * scale;
+      const pos = getComputedStyle(v).objectPosition.split(' ').map(p => parseFloat(p) / 100);
+      const ox = (W - dw) * (isNaN(pos[0]) ? .5 : pos[0]);
+      const oy = (H - dh) * (isNaN(pos[1]) ? .5 : pos[1]);
+      return { x: ox + dw * MILL_DOOR.x, y: oy + dh * MILL_DOOR.y };
+    }
+    function buildMillInside() {
+      const box = document.getElementById('millInside');
+      if (box.dataset.ready) return;
+      box.dataset.ready = '1';
+      const n = window.innerWidth <= 640 ? 12 : 22;
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement('span');
+        s.className = 'mi-light';
+        const x = (i + 0.5) / n;
+        s.style.left = (x * 100) + '%';
+        s.style.top = (6 + 7 * Math.sin(x * Math.PI * 3) + 6 * Math.sin(x * Math.PI)) + 'vh';
+        s.style.setProperty('--t', (2.4 + (i % 5) * 0.5) + 's');
+        s.style.setProperty('--d', (-(i * 0.37) % 3) + 's');
+        box.appendChild(s);
+      }
+      const img = new Image();
+      img.onload = () => {
+        box.querySelector('.mi-photo').style.backgroundImage = `url('${img.src}')`;
+        document.body.classList.add('has-inside-photo');
+      };
+      img.src = (cmsConfig && cmsConfig.InsideBgData) || '/media/interno.jpg';
+    }
+    function enterMill(animate) {
+      const body = document.body;
+      if (body.classList.contains('inside-mill')) return;
+      buildMillInside();
+      try { localStorage.setItem('sm_inside_mill', '1'); } catch (e) {}
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!animate || reduce) { body.classList.add('inside-mill'); document.getElementById('millVideo').pause(); return; }
+      const p = millDoorScreenPoint();
+      document.getElementById('millScene').style.transformOrigin = `${p.x}px ${p.y}px`;
+      const flash = document.getElementById('millFlash');
+      flash.style.setProperty('--fx', p.x + 'px');
+      flash.style.setProperty('--fy', p.y + 'px');
+      body.classList.add('entering-mill');
+      setTimeout(() => {
+        body.classList.add('inside-mill');
+        body.classList.remove('entering-mill');
+        document.getElementById('millVideo').pause();
+      }, 1950);
+    }
+    function leaveMill() {
+      const body = document.body;
+      try { localStorage.removeItem('sm_inside_mill'); } catch (e) {}
+      document.getElementById('millScene').style.transformOrigin = '';
+      body.classList.remove('inside-mill');
+      const v = document.getElementById('millVideo');
+      if (v.src) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
     }
 
     function setupMillVideo() {
@@ -1916,6 +2028,7 @@
 
       document.getElementById('rsvpForm').classList.add('hidden');
       document.getElementById('rsvpSuccess').classList.remove('hidden');
+      if (attendance === 'attending') setTimeout(() => enterMill(true), 1200);
       submitBtn.disabled = false;
       submitBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Invia Conferma RSVP</span>`;
       lucide.createIcons();
