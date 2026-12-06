@@ -470,6 +470,7 @@
               </label>
             </div>
             <input type="text" id="mainDietNotes" placeholder="Altre allergie o note per la cucina..." class="w-full px-3 py-1.5 rounded-xl border border-sage-200 text-xs bg-white">
+            <label class="flex items-center space-x-2 text-xs text-sage-800 mt-2 cursor-pointer"><input type="checkbox" id="mainKidsMenu" class="accent-sage-600"><span>🍝 Preferisco il <strong>menu bimbi</strong> invece del menu adulti</span></label>
           </div>
         </div>
 
@@ -537,6 +538,7 @@
                   </label>
                 </div>
                 <input type="text" id="partnerDietNotes" placeholder="Note cibo o altre allergie dell'accompagnatore..." class="w-full px-3 py-1.5 rounded-xl border border-sage-200 text-xs bg-white">
+                <label class="flex items-center space-x-2 text-xs text-sage-800 mt-2 cursor-pointer"><input type="checkbox" id="partnerKidsMenu" class="accent-sage-600"><span>🍝 Preferisce il <strong>menu bimbi</strong> invece del menu adulti</span></label>
               </div>
             </div>
           </div>
@@ -687,7 +689,7 @@
             </div>
             <div class="bg-sage-50 p-3 rounded-2xl border border-sage-200">
               <span id="statKids" class="block font-serif text-2xl font-bold text-sage-900">0</span>
-              <span class="text-[11px] text-sage-600 font-medium">Menu Bimbi (3-10 anni)</span>
+              <span class="text-[11px] text-sage-600 font-medium">Menu Bimbi da preparare</span>
               <span id="statKidsDetail" class="block text-[10px] text-sage-500"></span>
             </div>
             <div class="bg-sage-50 p-3 rounded-2xl border border-sage-200">
@@ -1505,12 +1507,12 @@
     }
 
     // Fasce del pasto: menu bimbi dai 3 ai 10 anni, menu adulti da 11 anni
-    function kidMenuLabel(age) {
+    function kidMenuLabel(age, wantsKidsMenu) {
       if (age === '' || age === null || age === undefined || isNaN(age)) return '';
       age = Number(age);
       if (age < 3) return 'Sotto i 3 anni';
       if (age <= 10) return 'Menu bimbi';
-      return 'Adulto (11+ anni)';
+      return wantsKidsMenu ? 'Adulto (11+ anni), menu bimbi' : 'Adulto (11+ anni)';
     }
 
     function renderKidRows() {
@@ -1520,7 +1522,8 @@
         name: row.querySelector('.kid-name').value,
         age: row.querySelector('.kid-age').value,
         notes: row.querySelector('.kid-notes').value,
-        seat: row.querySelector('.kid-seat').value
+        seat: row.querySelector('.kid-seat').value,
+        kidsMenu: row.querySelector('.kid-kidsmenu').checked
       }));
       container.innerHTML = '';
       for (let i = 0; i < count; i++) {
@@ -1539,13 +1542,24 @@
             <option value="seggiolone">👶 Seggiolone</option>
             <option value="carrozzina">🛒 Posto per carrozzina</option>
           </select>
+          <label class="kid-menu-opt col-span-12 hidden items-center space-x-2 text-[11px] text-sage-800 cursor-pointer"><input type="checkbox" class="kid-kidsmenu accent-sage-600"><span>🍝 Vuole comunque il <strong>menu bimbi</strong></span></label>
           <input type="text" class="kid-notes col-span-12 sm:col-span-7 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Allergie o intolleranze (facoltativo)">
         `;
         row.querySelector('.kid-name').value = prev.name;
         row.querySelector('.kid-age').value = prev.age;
         row.querySelector('.kid-notes').value = prev.notes;
         row.querySelector('.kid-seat').value = prev.seat || 'sedia';
-        const updateLabel = () => { row.querySelector('.kid-menu').innerText = kidMenuLabel(row.querySelector('.kid-age').value === '' ? '' : Number(row.querySelector('.kid-age').value)); };
+        row.querySelector('.kid-kidsmenu').checked = !!prev.kidsMenu;
+        const updateLabel = () => {
+          const ageVal = row.querySelector('.kid-age').value === '' ? '' : Number(row.querySelector('.kid-age').value);
+          const over10 = ageVal !== '' && ageVal > 10;
+          const opt = row.querySelector('.kid-menu-opt');
+          opt.classList.toggle('hidden', !over10);
+          opt.classList.toggle('flex', over10);
+          if (!over10) row.querySelector('.kid-kidsmenu').checked = false;
+          row.querySelector('.kid-menu').innerText = kidMenuLabel(ageVal, row.querySelector('.kid-kidsmenu').checked);
+        };
+        row.querySelector('.kid-kidsmenu').onchange = updateLabel;
         row.querySelector('.kid-age').onchange = updateLabel;
         updateLabel();
         container.appendChild(row);
@@ -1557,7 +1571,8 @@
         name: row.querySelector('.kid-name').value.trim(),
         age: row.querySelector('.kid-age').value === '' ? null : Number(row.querySelector('.kid-age').value),
         notes: row.querySelector('.kid-notes').value.trim(),
-        seat: row.querySelector('.kid-seat').value
+        seat: row.querySelector('.kid-seat').value,
+        kidsMenu: row.querySelector('.kid-kidsmenu').checked
       }));
     }
 
@@ -1592,7 +1607,7 @@
       return kidsOf(g).map((k, i) => {
         const who = k.name || `Bimbo/a ${i + 1}`;
         const age = k.age === null || k.age === undefined ? 'età ?' : (k.age === 0 ? '<1 anno' : `${k.age} anni`);
-        const menu = kidMenuLabel(k.age);
+        const menu = kidMenuLabel(k.age, k.kidsMenu);
         const seat = k.seat && k.seat !== 'sedia' ? ', ' + SEAT_LABELS[k.seat] : '';
         return `${who} (${age}${menu ? ', ' + menu : ''}${seat})${k.notes ? ': ' + k.notes : ''}`;
       });
@@ -1619,10 +1634,12 @@
         attendance: attendance,
         mainDietary: mainDietary,
         mainNotes: mainNotes,
+        mainKidsMenu: attendance === 'attending' && document.getElementById('mainKidsMenu').checked,
         hasPartner: hasPartner,
         partnerName: hasPartner ? document.getElementById('partnerName').value.trim() : '',
         partnerDietary: hasPartner ? partnerDietary : [],
         partnerNotes: hasPartner ? partnerNotes : '',
+        partnerKidsMenu: hasPartner && document.getElementById('partnerKidsMenu').checked,
         hasKids: hasKids,
         kids: hasKids ? readKidRows() : [],
         kidsCount: hasKids ? readKidRows().length : 0,
@@ -1856,21 +1873,23 @@
       let highChairs = 0;
       let strollers = 0;
       let declined = 0;
-      let kidsMenu = 0, kidsAdultMenu = 0, kidsUnder3 = 0, kidsNoAge = 0;
+      let kidsMenu = 0, kidsAdultMenu = 0, kidsUnder3 = 0, kidsNoAge = 0, adultsWithKidsMenu = 0;
 
       guestResponses.forEach(g => {
         if (g.attendance === 'attending') {
           adults += 1;
           if (g.hasPartner) adults += 1;
+          if (g.mainKidsMenu) { kidsMenu += 1; adultsWithKidsMenu += 1; }
+          if (g.hasPartner && g.partnerKidsMenu) { kidsMenu += 1; adultsWithKidsMenu += 1; }
           if (g.hasKids) {
             kids += g.kidsCount;
             const sc = seatCounts(g);
             highChairs += sc.seggiolone;
             strollers += sc.carrozzina;
             kidsOf(g).forEach(k => {
-              const m = kidMenuLabel(k.age);
+              const m = kidMenuLabel(k.age, k.kidsMenu);
               if (m === 'Menu bimbi') kidsMenu += 1;
-              else if (m === 'Adulto (11+ anni)') kidsAdultMenu += 1;
+              else if (m.startsWith('Adulto')) { kidsAdultMenu += 1; if (k.kidsMenu) { kidsMenu += 1; adultsWithKidsMenu += 1; } }
               else if (m === 'Sotto i 3 anni') kidsUnder3 += 1;
               else kidsNoAge += 1;
             });
@@ -1883,9 +1902,9 @@
         tr.className = "hover:bg-sage-50/60";
 
         let dietDetailsHtml = `<div class="space-y-1 text-[11px]">`;
-        dietDetailsHtml += `<div><strong>${escapeHtml(g.name)}:</strong> ${g.mainDietary && g.mainDietary.length > 0 ? escapeHtml(g.mainDietary.join(', ')) : 'Nessuna'} ${g.mainNotes ? '<span class="italic">(' + escapeHtml(g.mainNotes) + ')</span>' : ''}</div>`;
+        dietDetailsHtml += `<div><strong>${escapeHtml(g.name)}:</strong> ${g.mainDietary && g.mainDietary.length > 0 ? escapeHtml(g.mainDietary.join(', ')) : 'Nessuna'} ${g.mainNotes ? '<span class="italic">(' + escapeHtml(g.mainNotes) + ')</span>' : ''}${g.mainKidsMenu ? ' 🍝 <em>menu bimbi</em>' : ''}</div>`;
         if (g.hasPartner) {
-          dietDetailsHtml += `<div><strong>${escapeHtml(g.partnerName || 'Accompagnatore')}:</strong> ${g.partnerDietary && g.partnerDietary.length > 0 ? escapeHtml(g.partnerDietary.join(', ')) : 'Nessuna'} ${g.partnerNotes ? '<span class="italic">(' + escapeHtml(g.partnerNotes) + ')</span>' : ''}</div>`;
+          dietDetailsHtml += `<div><strong>${escapeHtml(g.partnerName || 'Accompagnatore')}:</strong> ${g.partnerDietary && g.partnerDietary.length > 0 ? escapeHtml(g.partnerDietary.join(', ')) : 'Nessuna'} ${g.partnerNotes ? '<span class="italic">(' + escapeHtml(g.partnerNotes) + ')</span>' : ''}${g.partnerKidsMenu ? ' 🍝 <em>menu bimbi</em>' : ''}</div>`;
         }
         if (g.hasKids) {
           kidsOf(g).forEach((k, i) => {
@@ -1912,7 +1931,7 @@
       document.getElementById('statTotal').innerText = total;
       document.getElementById('statAdults').innerText = adults + kidsAdultMenu;
       document.getElementById('statKids').innerText = kidsMenu;
-      document.getElementById('statKidsDetail').innerText = `${kids} bimbi in tutto · ${kidsUnder3} sotto i 3 anni · ${kidsAdultMenu} contati come adulti${kidsNoAge ? ' · ' + kidsNoAge + ' senza età' : ''}`;
+      document.getElementById('statKidsDetail').innerText = `${kids} bimbi in tutto · ${kidsUnder3} sotto i 3 anni · ${kidsAdultMenu} contati come adulti${adultsWithKidsMenu ? ' · ' + adultsWithKidsMenu + ' adulti col menu bimbi' : ''}${kidsNoAge ? ' · ' + kidsNoAge + ' senza età' : ''}`;
       document.getElementById('statHighChairs').innerText = highChairs;
       document.getElementById('statStrollers').innerText = `+ ${strollers} posti carrozzina`;
       document.getElementById('statDeclined').innerText = declined;
@@ -1935,8 +1954,8 @@
     function exportCSV() {
       const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
       const dietOf = g => {
-        let s = `${g.name}: ${(g.mainDietary || []).join(', ') || 'Nessuna'}${g.mainNotes ? ' (' + g.mainNotes + ')' : ''}`;
-        if (g.hasPartner) s += ` | ${g.partnerName || 'Accompagnatore'}: ${(g.partnerDietary || []).join(', ') || 'Nessuna'}${g.partnerNotes ? ' (' + g.partnerNotes + ')' : ''}`;
+        let s = `${g.name}: ${(g.mainDietary || []).join(', ') || 'Nessuna'}${g.mainNotes ? ' (' + g.mainNotes + ')' : ''}${g.mainKidsMenu ? ' [menu bimbi]' : ''}`;
+        if (g.hasPartner) s += ` | ${g.partnerName || 'Accompagnatore'}: ${(g.partnerDietary || []).join(', ') || 'Nessuna'}${g.partnerNotes ? ' (' + g.partnerNotes + ')' : ''}${g.partnerKidsMenu ? ' [menu bimbi]' : ''}`;
         if (g.hasKids && g.kidsNotes) s += ` | Bimbi: ${g.kidsNotes}`;
         return s;
       };

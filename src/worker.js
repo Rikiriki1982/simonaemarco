@@ -106,10 +106,12 @@ async function route(request, env, url) {
       attendance: attending ? 'attending' : 'declined',
       mainDietary: strList(b.mainDietary),
       mainNotes: str(b.mainNotes),
+      mainKidsMenu: attending && !!b.mainKidsMenu,
       hasPartner: attending && !!b.hasPartner,
       partnerName: attending && b.hasPartner ? str(b.partnerName, 120) : '',
       partnerDietary: attending && b.hasPartner ? strList(b.partnerDietary) : [],
       partnerNotes: attending && b.hasPartner ? str(b.partnerNotes) : '',
+      partnerKidsMenu: attending && !!b.hasPartner && !!b.partnerKidsMenu,
       hasKids: attending && !!b.hasKids,
       kids: attending && b.hasKids && Array.isArray(b.kids)
         ? b.kids.slice(0, 10).map((k) => ({
@@ -117,6 +119,7 @@ async function route(request, env, url) {
             age: k && Number.isInteger(k.age) && k.age >= 0 && k.age <= 17 ? k.age : null,
             notes: str(k && k.notes, 300),
             seat: ['sedia', 'seggiolone', 'carrozzina'].includes(k && k.seat) ? k.seat : 'sedia',
+            kidsMenu: !!(k && k.kidsMenu) && Number.isInteger(k.age) && k.age > 10,
           }))
         : [],
       kidsCount: attending && b.hasKids ? int(Array.isArray(b.kids) && b.kids.length ? b.kids.length : b.kidsCount, 0, 10) : 0,
