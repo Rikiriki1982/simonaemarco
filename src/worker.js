@@ -116,6 +116,7 @@ async function route(request, env, url) {
             name: str(k && k.name, 80),
             age: k && Number.isInteger(k.age) && k.age >= 0 && k.age <= 17 ? k.age : null,
             notes: str(k && k.notes, 300),
+            seat: ['sedia', 'seggiolone', 'carrozzina'].includes(k && k.seat) ? k.seat : 'sedia',
           }))
         : [],
       kidsCount: attending && b.hasKids ? int(Array.isArray(b.kids) && b.kids.length ? b.kids.length : b.kidsCount, 0, 10) : 0,

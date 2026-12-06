@@ -551,20 +551,11 @@
               <p class="text-[11px] text-sage-700 bg-sage-50 border border-sage-200 rounded-xl p-2">
                 🍝 Il <strong>menu bimbi</strong> è previsto per i bambini <strong>dai 3 ai 10 anni</strong>. Dagli 11 anni in su è previsto il menu adulti.
               </p>
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-semibold text-sage-800 mb-1">Numero Bambini</label>
-                  <input type="number" id="kidsCount" min="1" max="6" value="1" oninput="renderKidRows()" class="w-full px-3 py-2 rounded-xl border border-sage-200 text-sm bg-white">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-sage-800 mb-1">Necessità Seggiolone?</label>
-                  <select id="highChairCount" class="w-full px-3 py-2 rounded-xl border border-sage-200 text-sm bg-white">
-                    <option value="0">Nessuno</option>
-                    <option value="1">1 Seggiolone</option>
-                    <option value="2">2 Seggioloni</option>
-                  </select>
-                </div>
+              <div>
+                <label class="block text-xs font-semibold text-sage-800 mb-1">Numero Bambini</label>
+                <input type="number" id="kidsCount" min="1" max="6" value="1" oninput="renderKidRows()" class="w-32 px-3 py-2 rounded-xl border border-sage-200 text-sm bg-white">
               </div>
+              <p class="text-[11px] text-sage-600">Per ogni bimbo indicaci se al tavolo serve una sedia, un <strong>seggiolone</strong> o lo spazio per la <strong>carrozzina</strong>.</p>
               <div id="kidRows" class="space-y-2"></div>
             </div>
           </div>
@@ -702,6 +693,7 @@
             <div class="bg-sage-50 p-3 rounded-2xl border border-sage-200">
               <span id="statHighChairs" class="block font-serif text-2xl font-bold text-sage-900">0</span>
               <span class="text-[11px] text-sage-600 font-medium">Seggioloni</span>
+              <span id="statStrollers" class="block text-[10px] text-sage-500"></span>
             </div>
             <div class="bg-sage-50 p-3 rounded-2xl border border-sage-200 col-span-2 md:col-span-1">
               <span id="statDeclined" class="block font-serif text-2xl font-bold text-gray-500">0</span>
@@ -724,7 +716,7 @@
                   <th class="p-3">Ospite Principale</th>
                   <th class="p-3">Stato</th>
                   <th class="p-3">Accompagnatore</th>
-                  <th class="p-3">Bambini & Seggioloni</th>
+                  <th class="p-3">Bambini, Seggioloni & Carrozzine</th>
                   <th class="p-3">Dettaglio Intolleranze per Persona</th>
                   <th class="p-3">Musica / Auguri</th>
                   <th class="p-3 text-right">Azione</th>
@@ -1527,11 +1519,12 @@
       const previous = Array.from(container.querySelectorAll('.kid-row')).map(row => ({
         name: row.querySelector('.kid-name').value,
         age: row.querySelector('.kid-age').value,
-        notes: row.querySelector('.kid-notes').value
+        notes: row.querySelector('.kid-notes').value,
+        seat: row.querySelector('.kid-seat').value
       }));
       container.innerHTML = '';
       for (let i = 0; i < count; i++) {
-        const prev = previous[i] || { name: '', age: '', notes: '' };
+        const prev = previous[i] || { name: '', age: '', notes: '', seat: 'sedia' };
         const row = document.createElement('div');
         row.className = 'kid-row grid grid-cols-12 gap-2 items-center bg-white border border-sage-200 rounded-xl p-2';
         row.innerHTML = `
@@ -1541,11 +1534,17 @@
             ${Array.from({ length: 18 }, (_, a) => `<option value="${a}">${a === 0 ? 'meno di 1 anno' : a + (a === 1 ? ' anno' : ' anni')}</option>`).join('')}
           </select>
           <span class="kid-menu col-span-4 text-[10px] font-semibold text-sage-700"></span>
-          <input type="text" class="kid-notes col-span-12 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Allergie o intolleranze (facoltativo)">
+          <select class="kid-seat col-span-12 sm:col-span-5 px-2 py-1.5 rounded-lg border border-sage-200 text-xs bg-white">
+            <option value="sedia">🪑 Sedia normale</option>
+            <option value="seggiolone">👶 Seggiolone</option>
+            <option value="carrozzina">🛒 Posto per carrozzina</option>
+          </select>
+          <input type="text" class="kid-notes col-span-12 sm:col-span-7 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Allergie o intolleranze (facoltativo)">
         `;
         row.querySelector('.kid-name').value = prev.name;
         row.querySelector('.kid-age').value = prev.age;
         row.querySelector('.kid-notes').value = prev.notes;
+        row.querySelector('.kid-seat').value = prev.seat || 'sedia';
         const updateLabel = () => { row.querySelector('.kid-menu').innerText = kidMenuLabel(row.querySelector('.kid-age').value === '' ? '' : Number(row.querySelector('.kid-age').value)); };
         row.querySelector('.kid-age').onchange = updateLabel;
         updateLabel();
@@ -1557,8 +1556,31 @@
       return Array.from(document.querySelectorAll('#kidRows .kid-row')).map(row => ({
         name: row.querySelector('.kid-name').value.trim(),
         age: row.querySelector('.kid-age').value === '' ? null : Number(row.querySelector('.kid-age').value),
-        notes: row.querySelector('.kid-notes').value.trim()
+        notes: row.querySelector('.kid-notes').value.trim(),
+        seat: row.querySelector('.kid-seat').value
       }));
+    }
+
+    const SEAT_LABELS = { sedia: 'sedia', seggiolone: 'seggiolone', carrozzina: 'posto carrozzina' };
+
+    function seatCounts(g) {
+      const c = { seggiolone: 0, carrozzina: 0 };
+      if (!g.hasKids) return c;
+      const kids = kidsOf(g);
+      if (kids.some(k => k.seat)) {
+        kids.forEach(k => { if (c[k.seat] !== undefined) c[k.seat] += 1; });
+      } else {
+        c.seggiolone = g.highChairCount || 0; // risposte vecchie
+      }
+      return c;
+    }
+
+    function seatSummary(g) {
+      const c = seatCounts(g);
+      const parts = [];
+      if (c.seggiolone) parts.push(`👶 ${c.seggiolone} seggiolon${c.seggiolone === 1 ? 'e' : 'i'}`);
+      if (c.carrozzina) parts.push(`🛒 ${c.carrozzina} carrozzin${c.carrozzina === 1 ? 'a' : 'e'}`);
+      return parts.join(' · ');
     }
 
     function kidsOf(g) {
@@ -1571,7 +1593,8 @@
         const who = k.name || `Bimbo/a ${i + 1}`;
         const age = k.age === null || k.age === undefined ? 'età ?' : (k.age === 0 ? '<1 anno' : `${k.age} anni`);
         const menu = kidMenuLabel(k.age);
-        return `${who} (${age}${menu ? ', ' + menu : ''})${k.notes ? ': ' + k.notes : ''}`;
+        const seat = k.seat && k.seat !== 'sedia' ? ', ' + SEAT_LABELS[k.seat] : '';
+        return `${who} (${age}${menu ? ', ' + menu : ''}${seat})${k.notes ? ': ' + k.notes : ''}`;
       });
     }
 
@@ -1603,7 +1626,7 @@
         hasKids: hasKids,
         kids: hasKids ? readKidRows() : [],
         kidsCount: hasKids ? readKidRows().length : 0,
-        highChairCount: hasKids ? parseInt(document.getElementById('highChairCount').value) || 0 : 0,
+        highChairCount: hasKids ? readKidRows().filter(k => k.seat === 'seggiolone').length : 0,
         kidsNotes: '',
         song: attendance === 'attending' ? document.getElementById('songRequest').value.trim() : '',
         message: document.getElementById('guestMessage').value.trim()
@@ -1831,6 +1854,7 @@
       let adults = 0;
       let kids = 0;
       let highChairs = 0;
+      let strollers = 0;
       let declined = 0;
       let kidsMenu = 0, kidsAdultMenu = 0, kidsUnder3 = 0, kidsNoAge = 0;
 
@@ -1840,7 +1864,9 @@
           if (g.hasPartner) adults += 1;
           if (g.hasKids) {
             kids += g.kidsCount;
-            highChairs += g.highChairCount;
+            const sc = seatCounts(g);
+            highChairs += sc.seggiolone;
+            strollers += sc.carrozzina;
             kidsOf(g).forEach(k => {
               const m = kidMenuLabel(k.age);
               if (m === 'Menu bimbi') kidsMenu += 1;
@@ -1873,7 +1899,7 @@
           <td class="p-3 font-semibold text-sage-900">${escapeHtml(g.name)}<br><span class="text-[10px] text-gray-500 font-normal">${escapeHtml(g.contact)}</span></td>
           <td class="p-3">${g.attendance === 'attending' ? '<span class="bg-green-100 text-green-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Presente</span>' : '<span class="bg-red-100 text-red-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Assente</span>'}</td>
           <td class="p-3">${g.hasPartner ? escapeHtml(g.partnerName || 'Sì') : 'No'}</td>
-          <td class="p-3">${g.hasKids ? `<div class="space-y-0.5">${describeKids(g).map(d => `<div>${escapeHtml(d)}</div>`).join('')}<div class="text-gray-500">${g.highChairCount} seggioloni</div></div>` : 'No'}</td>
+          <td class="p-3">${g.hasKids ? `<div class="space-y-0.5">${describeKids(g).map(d => `<div>${escapeHtml(d)}</div>`).join('')}${seatSummary(g) ? `<div class="text-gray-500">${escapeHtml(seatSummary(g))}</div>` : ''}</div>` : 'No'}</td>
           <td class="p-3 text-red-800 font-medium">${dietDetailsHtml}</td>
           <td class="p-3 text-gray-600">${g.song ? '🎵 ' + escapeHtml(g.song) : ''} ${g.message ? '💬 ' + escapeHtml(g.message) : ''}</td>
           <td class="p-3 text-right">
@@ -1888,6 +1914,7 @@
       document.getElementById('statKids').innerText = kidsMenu;
       document.getElementById('statKidsDetail').innerText = `${kids} bimbi in tutto · ${kidsUnder3} sotto i 3 anni · ${kidsAdultMenu} menu adulti${kidsNoAge ? ' · ' + kidsNoAge + ' senza età' : ''}`;
       document.getElementById('statHighChairs').innerText = highChairs;
+      document.getElementById('statStrollers').innerText = `+ ${strollers} posti carrozzina`;
       document.getElementById('statDeclined').innerText = declined;
     }
 
@@ -1913,10 +1940,10 @@
         if (g.hasKids && g.kidsNotes) s += ` | Bimbi: ${g.kidsNotes}`;
         return s;
       };
-      let csv = '\uFEFF' + ['Nome Ospite','Contatto','Presenza','Accompagnatore','Bambini','Dettaglio Bambini (età e menu)','Seggioloni','Dettaglio Intolleranze per Persona','Canzone','Messaggio','Tavolo'].map(cell).join(';') + '\n';
+      let csv = '\uFEFF' + ['Nome Ospite','Contatto','Presenza','Accompagnatore','Bambini','Dettaglio Bambini (età e menu)','Seggioloni','Posti Carrozzina','Dettaglio Intolleranze per Persona','Canzone','Messaggio','Tavolo'].map(cell).join(';') + '\n';
       guestResponses.forEach(g => {
         const tableObj = tables.find(t => t.id === g.tableId);
-        csv += [g.name, g.contact, g.attendance === 'attending' ? 'Presente' : 'Assente', g.hasPartner ? g.partnerName : '', g.kidsCount || 0, g.hasKids ? describeKids(g).join(' | ') : '', g.highChairCount || 0, dietOf(g), g.song, g.message, tableObj ? tableObj.name : 'Non Assegnato'].map(cell).join(';') + '\n';
+        csv += [g.name, g.contact, g.attendance === 'attending' ? 'Presente' : 'Assente', g.hasPartner ? g.partnerName : '', g.kidsCount || 0, g.hasKids ? describeKids(g).join(' | ') : '', seatCounts(g).seggiolone, seatCounts(g).carrozzina, dietOf(g), g.song, g.message, tableObj ? tableObj.name : 'Non Assegnato'].map(cell).join(';') + '\n';
       });
 
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1965,7 +1992,7 @@
         let groupNames = [g.name];
 
         if (g.hasPartner) { groupCount += 1; groupNames.push(g.partnerName || 'Accompagnatore'); }
-        if (g.hasKids) { groupCount += g.kidsCount; groupNames.push(`${g.kidsCount} bimbi`); }
+        if (g.hasKids) { groupCount += g.kidsCount; groupNames.push(`${g.kidsCount} bimbi`); if (seatSummary(g)) groupNames.push(seatSummary(g)); }
 
         unassignedCount += groupCount;
 
@@ -2024,6 +2051,7 @@
                 let text = g.name;
                 if (g.hasPartner) text += ` + ${g.partnerName || 'Accompagnatore'}`;
                 if (g.hasKids) text += ` + ${g.kidsCount} bimbi`;
+                if (seatSummary(g)) text += ` (${seatSummary(g)})`;
                 return `
                   <div class="flex justify-between items-center text-xs bg-sage-50 p-1.5 rounded-lg border border-sage-100">
                     <span class="font-medium text-sage-800">${escapeHtml(text)}</span>
@@ -2038,6 +2066,7 @@
             <span class="${currentOccupancy > t.capacity ? 'text-red-600 font-bold' : 'text-sage-600'}">
               ${currentOccupancy > t.capacity ? '⚠️ Capienza superata!' : `${t.capacity - currentOccupancy} posti liberi`}
             </span>
+            ${(() => { const c = assignedInTable.reduce((acc, g) => { const x = seatCounts(g); acc.seggiolone += x.seggiolone; acc.carrozzina += x.carrozzina; return acc; }, { seggiolone: 0, carrozzina: 0 }); const parts = []; if (c.seggiolone) parts.push(`👶 ${c.seggiolone} seggiolon${c.seggiolone === 1 ? 'e' : 'i'}`); if (c.carrozzina) parts.push(`🛒 ${c.carrozzina} ${c.carrozzina === 1 ? 'spazio' : 'spazi'} carrozzina`); return parts.length ? `<span class="block text-sage-800 font-semibold mt-1">${parts.join(' · ')}</span>` : ''; })()}
           </div>
         `;
         tablesGrid.appendChild(tableCard);
