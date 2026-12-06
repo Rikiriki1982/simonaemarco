@@ -76,9 +76,224 @@
       box-shadow: 0 10px 30px -5px rgba(60, 80, 60, 0.08);
     }
   </style>
+  <style id="themeStyles">
+    /* ---- Tema pastello "vecchio mulino" ---- */
+    #millScene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    #millScene svg { width: 100%; height: 100%; display: block; }
+    #millScene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(251,246,236,.30) 0%, rgba(251,246,236,.10) 60%, rgba(251,246,236,.20) 100%); }
+    body.has-custom-bg #millScene { display: none; }
+
+    .ms-wheel { animation: msSpin 26s linear infinite; transform-box: view-box; transform-origin: 0 0; }
+    @keyframes msSpin { to { transform: rotate(-360deg); } }
+    .ms-fall-dash { animation: msFall 1.2s linear infinite; }
+    @keyframes msFall { to { stroke-dashoffset: -36; } }
+    .ms-waves { animation: msWave 9s linear infinite; }
+    .ms-waves-slow { animation-duration: 14s; animation-direction: reverse; }
+    @keyframes msWave { to { transform: translateX(-160px); } }
+    .ms-cloud { animation: msCloud var(--d, 100s) linear infinite; }
+    @keyframes msCloud { from { transform: translateX(-400px); } to { transform: translateX(1700px); } }
+    .ms-smoke { animation: msSmoke 6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+    @keyframes msSmoke { 0%,100% { transform: translateY(0) scale(1); opacity: .9; } 50% { transform: translateY(-10px) scale(1.08); opacity: .6; } }
+    .ms-float { animation: msFloat 6s ease-in-out infinite; transform-box: fill-box; }
+    @keyframes msFloat { 0%,100% { transform: translate(0,0); } 50% { transform: translate(14px,3px); } }
+    .ms-reeds path { animation: msSway 5s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+    @keyframes msSway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+
+    .ms-petals span { position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 60% 0 60% 0;
+      background: #f4c6d1; opacity: .75; animation: msPetal var(--t) linear infinite; animation-delay: var(--delay); }
+    .ms-petals span:nth-child(even) { background: #e6d5f2; }
+    .ms-petals span:nth-child(3n) { background: #f8dfb8; }
+    @keyframes msPetal {
+      0% { transform: translate(0,-20px) rotate(0); }
+      50% { transform: translate(40px,50vh) rotate(180deg); }
+      100% { transform: translate(-20px,105vh) rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #millScene *, .ms-petals span { animation: none !important; }
+      .ms-petals { display: none; }
+    }
+    @media (max-width: 640px) {
+      .ms-petals span:nth-child(n+4) { display: none; }
+    }
+
+    /* Carte pastello leggibili sopra lo sfondo */
+    body.watercolor-bg { background-color: #fbf6ec; background-image: none; }
+    .card-watercolor {
+      background: rgba(255, 252, 247, 0.86) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(201, 169, 110, 0.35) !important;
+      box-shadow: 0 12px 34px -8px rgba(110, 130, 150, 0.18) !important;
+    }
+    header.sticky { background: rgba(255, 250, 244, 0.82) !important; }
+    footer { background: rgba(255, 250, 244, 0.75); backdrop-filter: blur(6px); }
+  </style>
 </head>
 
 <body id="pageBody" class="watercolor-bg text-gray-800 font-sans min-h-screen flex flex-col justify-between selection:bg-sage-200 selection:text-sage-900">
+
+  <!-- SFONDO ILLUSTRATO: VECCHIO MULINO AD ACQUA (animato, colori pastello) -->
+  <div id="millScene" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#dcebf3"/>
+          <stop offset="0.55" stop-color="#f6e9e4"/>
+          <stop offset="1" stop-color="#fbf6ec"/>
+        </linearGradient>
+        <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#bcdbe6"/>
+          <stop offset="1" stop-color="#9cc6d6"/>
+        </linearGradient>
+        <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e0a99a"/>
+          <stop offset="1" stop-color="#c98f80"/>
+        </linearGradient>
+        <pattern id="stones" width="44" height="26" patternUnits="userSpaceOnUse">
+          <rect width="44" height="26" fill="#efe3d0"/>
+          <rect x="1" y="1" width="20" height="11" rx="3" fill="#e6d6bf"/>
+          <rect x="23" y="1" width="20" height="11" rx="3" fill="#eadcc7"/>
+          <rect x="-10" y="14" width="20" height="11" rx="3" fill="#eadcc7"/>
+          <rect x="12" y="14" width="20" height="11" rx="3" fill="#e3d2b9"/>
+          <rect x="34" y="14" width="20" height="11" rx="3" fill="#e6d6bf"/>
+        </pattern>
+      </defs>
+
+      <rect width="1440" height="900" fill="url(#skyGrad)"/>
+      <circle cx="1130" cy="190" r="70" fill="#fbe3c8" opacity="0.8"/>
+      <circle cx="1130" cy="190" r="110" fill="#fbe3c8" opacity="0.25"/>
+
+      <g class="ms-clouds">
+        <g class="ms-cloud" style="--d:95s">
+          <ellipse cx="200" cy="150" rx="90" ry="22" fill="#fff" opacity="0.75"/>
+          <ellipse cx="250" cy="138" rx="55" ry="24" fill="#fff" opacity="0.75"/>
+        </g>
+        <g class="ms-cloud" style="--d:130s; animation-delay:-60s">
+          <ellipse cx="760" cy="110" rx="110" ry="20" fill="#fff" opacity="0.6"/>
+          <ellipse cx="820" cy="98" rx="60" ry="22" fill="#fff" opacity="0.6"/>
+        </g>
+      </g>
+
+      <!-- colline -->
+      <path d="M0 560 C 220 470 420 520 620 480 S 1040 430 1440 500 L1440 900 L0 900 Z" fill="#d7e6d3"/>
+      <path d="M0 620 C 260 560 520 610 760 570 S 1200 540 1440 590 L1440 900 L0 900 Z" fill="#c5dbc2"/>
+
+      <!-- alberi lontani -->
+      <g fill="#b3cfb1">
+        <ellipse cx="120" cy="560" rx="45" ry="70"/><rect x="116" y="600" width="8" height="40" fill="#bfae98"/>
+        <ellipse cx="210" cy="575" rx="35" ry="55"/><rect x="207" y="610" width="6" height="30" fill="#bfae98"/>
+        <ellipse cx="1330" cy="560" rx="50" ry="75"/><rect x="1326" y="600" width="8" height="40" fill="#bfae98"/>
+      </g>
+
+      <!-- MULINO -->
+      <g transform="translate(820 360)">
+        <!-- tetto -->
+        <path d="M-20 120 L170 20 L360 120 Z" fill="url(#roofGrad)"/>
+        <path d="M-20 120 L170 20 L360 120" fill="none" stroke="#b77d6f" stroke-width="6" stroke-linejoin="round"/>
+        <!-- muri -->
+        <rect x="0" y="118" width="340" height="250" fill="url(#stones)" stroke="#d9c6aa" stroke-width="3"/>
+        <!-- camino -->
+        <rect x="250" y="40" width="34" height="70" fill="#e6d6bf" stroke="#d9c6aa" stroke-width="3"/>
+        <g class="ms-smoke">
+          <circle cx="267" cy="28" r="10" fill="#fff" opacity="0.55"/>
+          <circle cx="277" cy="8" r="13" fill="#fff" opacity="0.4"/>
+          <circle cx="262" cy="-16" r="16" fill="#fff" opacity="0.25"/>
+        </g>
+        <!-- finestre -->
+        <g fill="#c9dde6" stroke="#b89b80" stroke-width="4">
+          <rect x="40" y="160" width="56" height="64" rx="28"/>
+          <rect x="240" y="160" width="56" height="64" rx="28"/>
+          <rect x="150" y="70" width="40" height="40" rx="20"/>
+        </g>
+        <path d="M68 160 V224 M40 192 H96 M268 160 V224 M240 192 H296" stroke="#b89b80" stroke-width="3"/>
+        <!-- porta -->
+        <path d="M140 368 V290 a30 30 0 0 1 60 0 V368 Z" fill="#c7a487" stroke="#a9876b" stroke-width="4"/>
+        <!-- fiori alle finestre -->
+        <g>
+          <rect x="34" y="226" width="68" height="12" rx="4" fill="#c7a487"/>
+          <circle cx="46" cy="224" r="7" fill="#f2b8c6"/><circle cx="62" cy="222" r="7" fill="#f7d6a8"/><circle cx="78" cy="224" r="7" fill="#d9c2ea"/><circle cx="92" cy="222" r="6" fill="#f2b8c6"/>
+          <rect x="234" y="226" width="68" height="12" rx="4" fill="#c7a487"/>
+          <circle cx="246" cy="224" r="7" fill="#d9c2ea"/><circle cx="262" cy="222" r="7" fill="#f2b8c6"/><circle cx="278" cy="224" r="7" fill="#f7d6a8"/><circle cx="292" cy="222" r="6" fill="#d9c2ea"/>
+        </g>
+        <!-- edera -->
+        <path d="M340 130 C 330 180 350 220 336 270 S 344 340 338 368" stroke="#a9c9a3" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.8"/>
+      </g>
+
+      <!-- canale che porta l'acqua sopra la ruota -->
+      <g>
+        <rect x="560" y="388" width="250" height="18" fill="#c7a487"/>
+        <rect x="560" y="378" width="250" height="12" fill="url(#waterGrad)"/>
+        <rect x="560" y="404" width="10" height="200" fill="#b8987b"/>
+        <rect x="690" y="404" width="10" height="120" fill="#b8987b"/>
+        <!-- cascata -->
+        <g class="ms-fall">
+          <path d="M800 384 C 812 420 812 470 806 520" stroke="#cfe6ee" stroke-width="16" fill="none" stroke-linecap="round" opacity="0.85"/>
+          <path d="M800 384 C 812 420 812 470 806 520" stroke="#ffffff" stroke-width="4" fill="none" stroke-dasharray="14 22" class="ms-fall-dash" opacity="0.9"/>
+        </g>
+      </g>
+
+      <!-- RUOTA DEL MULINO -->
+      <g transform="translate(760 560)">
+        <g class="ms-wheel">
+          <circle r="150" fill="none" stroke="#b8987b" stroke-width="14"/>
+          <circle r="120" fill="none" stroke="#c7a487" stroke-width="6"/>
+          <circle r="26" fill="#a9876b"/>
+          <g stroke="#b8987b" stroke-width="9" stroke-linecap="round">
+            <line x1="0" y1="-146" x2="0" y2="146"/>
+            <line x1="-146" y1="0" x2="146" y2="0"/>
+            <line x1="-103" y1="-103" x2="103" y2="103"/>
+            <line x1="-103" y1="103" x2="103" y2="-103"/>
+          </g>
+          <g fill="#c7a487">
+            <rect x="-14" y="-172" width="28" height="30" rx="3"/>
+            <rect x="-14" y="142" width="28" height="30" rx="3"/>
+            <rect x="142" y="-14" width="30" height="28" rx="3"/>
+            <rect x="-172" y="-14" width="30" height="28" rx="3"/>
+            <rect x="-14" y="-172" width="28" height="30" rx="3" transform="rotate(45)"/>
+            <rect x="-14" y="-172" width="28" height="30" rx="3" transform="rotate(135)"/>
+            <rect x="-14" y="-172" width="28" height="30" rx="3" transform="rotate(225)"/>
+            <rect x="-14" y="-172" width="28" height="30" rx="3" transform="rotate(315)"/>
+          </g>
+        </g>
+        <circle r="10" fill="#8f7058"/>
+      </g>
+
+      <!-- FIUME -->
+      <rect x="0" y="690" width="1440" height="210" fill="url(#waterGrad)"/>
+      <g class="ms-waves" opacity="0.75">
+        <path d="M0 720 q 40 -10 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0" stroke="#fff" stroke-width="4" fill="none"/>
+        <path d="M-40 770 q 40 -10 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0" stroke="#e8f3f7" stroke-width="3" fill="none"/>
+      </g>
+      <g class="ms-waves ms-waves-slow" opacity="0.6">
+        <path d="M-20 830 q 50 -12 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0 t 100 0" stroke="#fff" stroke-width="3" fill="none"/>
+      </g>
+
+      <!-- sponda con canne e fiori -->
+      <path d="M0 700 C 120 680 260 700 400 690 L 400 712 L0 712 Z" fill="#b9d3b4"/>
+      <path d="M1040 692 C 1180 680 1320 700 1440 688 L1440 712 L1040 712 Z" fill="#b9d3b4"/>
+      <g stroke="#9fbf98" stroke-width="5" stroke-linecap="round" class="ms-reeds">
+        <path d="M60 700 q 4 -60 -6 -110"/><path d="M80 702 q 8 -50 18 -90"/><path d="M100 700 q -2 -70 6 -120"/>
+        <path d="M1360 696 q 4 -60 -6 -110"/><path d="M1380 698 q 8 -50 18 -90"/><path d="M1400 696 q -2 -70 6 -120"/>
+      </g>
+      <g>
+        <circle cx="160" cy="694" r="7" fill="#f2b8c6"/><circle cx="190" cy="690" r="6" fill="#d9c2ea"/><circle cx="230" cy="696" r="7" fill="#f7d6a8"/>
+        <circle cx="1100" cy="690" r="7" fill="#d9c2ea"/><circle cx="1140" cy="694" r="6" fill="#f2b8c6"/><circle cx="1180" cy="688" r="7" fill="#f7d6a8"/>
+      </g>
+      <!-- foglie di ninfea -->
+      <g class="ms-float"><ellipse cx="300" cy="800" rx="34" ry="10" fill="#a9c9a3"/><circle cx="310" cy="794" r="6" fill="#f2b8c6"/></g>
+      <g class="ms-float" style="animation-delay:-3s"><ellipse cx="1180" cy="840" rx="40" ry="11" fill="#a9c9a3"/></g>
+    </svg>
+    <!-- petali che cadono -->
+    <div class="ms-petals">
+      <span style="left:8%;  --t:14s; --delay:-2s"></span>
+      <span style="left:22%; --t:18s; --delay:-9s"></span>
+      <span style="left:41%; --t:16s; --delay:-5s"></span>
+      <span style="left:63%; --t:20s; --delay:-12s"></span>
+      <span style="left:78%; --t:15s; --delay:-7s"></span>
+      <span style="left:91%; --t:19s; --delay:-1s"></span>
+    </div>
+  </div>
 
   <!-- Audio Player MP3 Sottofondo -->
   <audio id="bgAudioPlayer" loop class="hidden"></audio>
@@ -1065,7 +1280,7 @@
 
     const defaultStyleConfig = {
       textColor: '#283728',
-      accentColor: '#d4af37',
+      accentColor: '#c9a26b',
       bgColor: '#fcfbf7',
       titleFont: "'Cormorant Garamond', serif",
       bodyFont: "'Montserrat', sans-serif",
@@ -1175,6 +1390,7 @@
       } else {
         const body = document.getElementById('pageBody');
         body.style.backgroundImage = '';
+        body.classList.remove('has-custom-bg');
       }
     }
 
@@ -1398,6 +1614,7 @@
 
     function applyBgToBody(dataUrl) {
       const body = document.getElementById('pageBody');
+      body.classList.add('has-custom-bg');
       body.style.backgroundImage = `linear-gradient(rgba(252, 251, 247, 0.88), rgba(252, 251, 247, 0.88)), url('${dataUrl}')`;
       body.style.backgroundAttachment = 'fixed';
       body.style.backgroundSize = 'cover';
