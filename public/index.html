@@ -11,7 +11,7 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&family=Sacramento&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Great+Vibes&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&family=Sacramento&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Great+Vibes&family=Cinzel:wght@400;700&family=Lora:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@400;700&family=Lato:wght@300;400;700&family=Josefin+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 
   <!-- Lucide Icons & Canvas Confetti -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -154,6 +154,7 @@
     .bg-sage-100\/60 { background-color: rgba(240,244,240,.92) !important; backdrop-filter: blur(8px); }
     body.has-video section > div > h1, body.has-video section h2, body.has-video #heroQuote, body.has-video section > .text-center p, body.has-video #programSub { text-shadow: none; }
 
+    .layout-hidden { display: none !important; }
     #rsvpForm .field-error { border-color: #f87171 !important; box-shadow: 0 0 0 3px rgba(248,113,113,.25); }
     /* ---- Ingresso nel mulino dopo la conferma ---- */
     #millScene { transition: transform 1.8s cubic-bezier(.6,0,.9,.45), filter 1.8s ease-in; }
@@ -397,7 +398,7 @@
   </header>
 
   <!-- Hero Section -->
-  <section class="relative pt-12 pb-16 px-4 text-center overflow-hidden">
+  <section id="hero" class="relative pt-12 pb-16 px-4 text-center overflow-hidden">
     <div class="max-w-3xl mx-auto relative z-10 hero-glass">
       
       <div class="flex justify-center items-center space-x-3 mb-4">
@@ -681,7 +682,7 @@
   </section>
 
   <!-- CONTATTI UTILI GIORNO NOZZE -->
-  <section class="py-6 px-4 max-w-3xl mx-auto w-full">
+  <section id="contatti" class="py-6 px-4 max-w-3xl mx-auto w-full">
     <div class="bg-sage-100/60 border border-sage-200 rounded-2xl p-5 text-center space-y-2">
       <h3 id="contactsTitle" class="font-serif font-bold text-sage-900 text-sm uppercase tracking-wider">Numeri Utili per il Giorno delle Nozze</h3>
       <p id="contactsSubtitle" class="text-xs text-sage-700">Per qualsiasi imprevisto o ritardo dell'ultimo minuto:</p>
@@ -978,6 +979,7 @@
             <button id="tabCmsBtn" onclick="switchAdminTab('cms')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">✏️ Edita Contenuti</button>
             <button id="tabStyleBtn" onclick="switchAdminTab('style')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">🎨 Colori & Font</button>
             <button id="tabBgBtn" onclick="switchAdminTab('background')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">🖼️ Sfondo & Audio</button>
+            <button onclick="startPageEditor()" class="px-3 py-1.5 rounded-xl font-semibold text-xs bg-gold text-white hover:bg-gold-dark">🧩 Modifica pagina</button>
             <button id="tabPhotosBtn" onclick="switchAdminTab('photos')" class="px-3 py-1.5 rounded-xl font-medium text-xs text-sage-700 hover:bg-sage-100">📸 Foto</button>
           </div>
           <button onclick="showSetupPin()" class="text-xs text-sage-600 underline hover:text-sage-800">Cambia PIN</button>
@@ -1442,6 +1444,7 @@
         const remote = await api('/api/config');
         if (remote.cms) cmsConfig = Object.assign(cmsConfig, remote.cms);
         if (remote.style) styleConfig = Object.assign({}, defaultStyleConfig, remote.style);
+        if (remote.layout) layoutConfig = Object.assign(emptyLayout(), remote.layout);
         applyStyleToPage();
       } catch (err) {
         console.warn('Caricamento configurazione fallito, uso i valori predefiniti:', err);
@@ -1450,6 +1453,7 @@
       setupMillVideo();
       try { if (localStorage.getItem('sm_inside_mill') === '1') enterMill(false); } catch (e) {}
       applyCmsToPage();
+      applyLayout();
       startCountdown();
       loadGallery();
     });
@@ -1696,6 +1700,7 @@
     async function pushCmsToCloud() {
       await api('/api/admin/settings/cms', { method: 'PUT', json: cmsConfig });
       applyCmsToPage();
+      applyLayout();
     }
 
     async function saveCmsChanges() {
@@ -1725,6 +1730,7 @@
       cmsConfig.GiftBank = document.getElementById('cmsGiftBank').value.trim();
 
       try {
+        await dropCmsShadowedTexts();
         await pushCmsToCloud();
         alert('Contenuti salvati e pubblicati online con successo! 🎉');
       } catch (err) {
@@ -2752,6 +2758,129 @@
       }
       closeLightbox();
       loadGallery();
+    }
+
+
+    // ---------- Personalizzazioni fatte con "Modifica pagina" ----------
+    function emptyLayout() { return { texts: {}, styles: {}, order: [], hidden: [] }; }
+    let layoutConfig = emptyLayout();
+    const layoutOriginals = new Map();   // com'erano i testi prima delle personalizzazioni
+    const LAYOUT_SKIP = '#adminModal, #photoLightbox, #millScene, #millInside, #millFlash, #millToggle, #countdown, #heroDate, #photoGrid, #adminPhotoGrid, #emergencyContactsList, #kidRows, #extraRows, #rsvpError, #pageEditorBar, #pageEditorTools, .pe-secbar, script, style, select, option, textarea, input';
+    const LAYOUT_INLINE = new Set(['STRONG', 'EM', 'B', 'U', 'BR', 'SMALL', 'SPAN']);
+
+    function layoutRoots() { return [document.querySelector('header'), ...document.querySelectorAll('body > section'), document.querySelector('footer')].filter(Boolean); }
+
+    function isTextLeaf(el) {
+      if (el.closest(LAYOUT_SKIP)) return false;
+      let hasText = false;
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3 && n.textContent.trim()) hasText = true;
+        else if (n.nodeType === 1) {
+          if (!LAYOUT_INLINE.has(n.tagName) || n.children.length && n.tagName === 'SPAN') return false;
+          if (n.textContent.trim()) hasText = true;
+        }
+      }
+      return hasText;
+    }
+
+    function editableElements() {
+      const out = [];
+      layoutRoots().forEach(root => root.querySelectorAll('h1,h2,h3,h4,p,span,a,button,label,li,div,strong,em').forEach(el => {
+        if (!isTextLeaf(el)) return;
+        if (out.some(o => o.contains(el))) return;          // già dentro un testo modificabile
+        out.push(el);
+      }));
+      return out;
+    }
+
+    function layoutKey(el) {
+      if (el.id) return '#' + el.id;
+      const path = [];
+      let cur = el;
+      while (cur && !cur.id && cur !== document.body) {
+        const parent = cur.parentElement;
+        const same = Array.from(parent.children).filter(c => c.tagName === cur.tagName);
+        path.unshift(cur.tagName.toLowerCase() + same.indexOf(cur));
+        cur = parent;
+      }
+      return (cur && cur.id ? '#' + cur.id : (cur === document.body ? 'body' : '?')) + '>' + path.join('>');
+    }
+
+    function cleanEditedHtml(html) {
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      (function walk(node) {
+        Array.from(node.childNodes).forEach(n => {
+          if (n.nodeType === 1) {
+            const tag = n.tagName === 'DIV' || n.tagName === 'P' ? null : n.tagName;
+            if (tag && !LAYOUT_INLINE.has(tag) && tag !== 'I') { n.replaceWith(document.createTextNode(n.textContent)); return; }
+            if (!tag) { // a capo creati dall'editor
+              const frag = document.createDocumentFragment();
+              frag.appendChild(document.createElement('br'));
+              while (n.firstChild) frag.appendChild(n.firstChild);
+              n.replaceWith(frag);
+              walk(node);
+              return;
+            }
+            Array.from(n.attributes).forEach(a => { if (a.name !== 'class') n.removeAttribute(a.name); });
+            walk(n);
+          } else if (n.nodeType !== 3) n.remove();
+        });
+      })(box);
+      return box.innerHTML.replace(/^(<br>)+/, '');
+    }
+
+    function applyElementStyle(el, st) {
+      const set = (prop, v) => v ? el.style.setProperty(prop, v, 'important') : el.style.removeProperty(prop);
+      st = st || {};
+      set('font-family', st.font);
+      set('font-size', st.size ? st.size + 'px' : '');
+      set('color', st.color);
+      set('font-weight', st.bold === undefined ? '' : (st.bold ? '700' : '400'));
+      set('font-style', st.italic === undefined ? '' : (st.italic ? 'italic' : 'normal'));
+      set('text-align', st.align);
+      if (st.align && getComputedStyle(el).display === 'inline') set('display', 'block');
+    }
+
+    function applyLayout() {
+      const L = layoutConfig || emptyLayout();
+      // ordine e visibilità dei blocchi
+      if (Array.isArray(L.order) && L.order.length) {
+        const footer = document.querySelector('footer');
+        L.order.forEach(id => { const sec = document.getElementById(id); if (sec && sec.parentElement === document.body) footer.before(sec); });
+        if ((cmsConfig.GalleryMode || 'normale') === 'fine') document.getElementById('rsvp').after(document.getElementById('galleria'));
+      }
+      document.querySelectorAll('body > section').forEach(sec => sec.classList.toggle('layout-hidden', (L.hidden || []).includes(sec.id)));
+      // testi e stili
+      const want = new Set([...Object.keys(L.texts || {}), ...Object.keys(L.styles || {})]);
+      if (!want.size) return;
+      editableElements().forEach(el => {
+        const k = layoutKey(el);
+        if (!want.has(k)) return;
+        if (!layoutOriginals.has(k)) layoutOriginals.set(k, { html: el.innerHTML, style: el.getAttribute('style') || '' });
+        if (L.texts && L.texts[k] !== undefined) el.innerHTML = L.texts[k];
+        if (L.styles && L.styles[k]) applyElementStyle(el, L.styles[k]);
+      });
+    }
+
+    // Se gli sposi cambiano un testo da "Edita Contenuti", quel testo torna a seguire il modulo
+    async function dropCmsShadowedTexts() {
+      const src = applyCmsToPage.toString();
+      const keys = Object.keys(layoutConfig.texts || {}).filter(k => /^#[\w-]+$/.test(k) && src.includes(`'${k.slice(1)}'`));
+      if (!keys.length) return;
+      keys.forEach(k => delete layoutConfig.texts[k]);
+      try { await api('/api/admin/settings/layout', { method: 'PUT', json: layoutConfig }); } catch (e) { console.warn(e); }
+    }
+
+    function startPageEditor() {
+      if (!adminToken) { alert('Entra prima nell\'Area Sposi con il PIN.'); return; }
+      toggleAdminModal();
+      if (window.PageEditor) { window.PageEditor.start(); return; }
+      const sc = document.createElement('script');
+      sc.src = '/js/editor.js?v=1';
+      sc.onload = () => window.PageEditor.start();
+      sc.onerror = () => alert('Non riesco ad aprire l\'editor. Riprova tra poco.');
+      document.body.appendChild(sc);
     }
 
     // ---------- Galleria: dove mostrarla + gestione sposi ----------

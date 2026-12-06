@@ -88,8 +88,8 @@ async function route(request, env, url) {
 
   // ---------- Endpoint pubblici ----------
   if (pathname === '/api/config' && method === 'GET') {
-    const rows = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('cms','style')").all();
-    const out = { cms: null, style: null };
+    const rows = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('cms','style','layout')").all();
+    const out = { cms: null, style: null, layout: null };
     for (const r of rows.results) out[r.key] = JSON.parse(r.value);
     return json(out);
   }
@@ -261,7 +261,7 @@ async function adminRoute(request, env, p, method) {
     return json({ ok: true });
   }
 
-  if (p[0] === 'settings' && (p[1] === 'cms' || p[1] === 'style') && method === 'PUT') {
+  if (p[0] === 'settings' && (p[1] === 'cms' || p[1] === 'style' || p[1] === 'layout') && method === 'PUT') {
     const text = await request.text();
     if (text.length > MAX_SETTING_BYTES) throw new HttpError(413, 'Contenuto troppo grande');
     let value;
@@ -277,8 +277,8 @@ async function adminRoute(request, env, p, method) {
     return json({ ok: true });
   }
 
-  if (p[0] === 'settings' && p[1] === 'style' && method === 'DELETE') {
-    await DB.prepare("DELETE FROM settings WHERE key = 'style'").run();
+  if (p[0] === 'settings' && (p[1] === 'style' || p[1] === 'layout') && method === 'DELETE') {
+    await DB.prepare('DELETE FROM settings WHERE key = ?').bind(p[1]).run();
     return json({ ok: true });
   }
 
