@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "echo \"Nessuna build necessaria\"",
     "dev": "wrangler d1 migrations apply simonaemarco --local && wrangler dev",
     "deploy": "wrangler deploy && wrangler d1 migrations apply simonaemarco --remote",
     "db:migrate": "wrangler d1 migrations apply simonaemarco --remote"
