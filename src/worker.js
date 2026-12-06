@@ -110,7 +110,14 @@ async function route(request, env, url) {
       partnerDietary: attending && b.hasPartner ? strList(b.partnerDietary) : [],
       partnerNotes: attending && b.hasPartner ? str(b.partnerNotes) : '',
       hasKids: attending && !!b.hasKids,
-      kidsCount: attending && b.hasKids ? int(b.kidsCount, 0, 10) : 0,
+      kids: attending && b.hasKids && Array.isArray(b.kids)
+        ? b.kids.slice(0, 10).map((k) => ({
+            name: str(k && k.name, 80),
+            age: k && Number.isInteger(k.age) && k.age >= 0 && k.age <= 17 ? k.age : null,
+            notes: str(k && k.notes, 300),
+          }))
+        : [],
+      kidsCount: attending && b.hasKids ? int(Array.isArray(b.kids) && b.kids.length ? b.kids.length : b.kidsCount, 0, 10) : 0,
       highChairCount: attending && b.hasKids ? int(b.highChairCount, 0, 10) : 0,
       kidsNotes: attending && b.hasKids ? str(b.kidsNotes) : '',
       song: attending ? str(b.song, 200) : '',

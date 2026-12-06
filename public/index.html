@@ -548,10 +548,13 @@
             </label>
             
             <div id="kidsContainer" class="hidden mt-3 pl-4 border-l-2 border-sage-300 space-y-3 bg-white/60 p-3 rounded-r-2xl">
+              <p class="text-[11px] text-sage-700 bg-sage-50 border border-sage-200 rounded-xl p-2">
+                🍝 Il <strong>menu bimbi</strong> è previsto per i bambini <strong>dai 3 ai 10 anni</strong>. Dagli 11 anni in su è previsto il menu adulti.
+              </p>
               <div class="grid grid-cols-2 gap-4">
                 <div>
                   <label class="block text-xs font-semibold text-sage-800 mb-1">Numero Bambini</label>
-                  <input type="number" id="kidsCount" min="1" max="6" value="1" class="w-full px-3 py-2 rounded-xl border border-sage-200 text-sm bg-white">
+                  <input type="number" id="kidsCount" min="1" max="6" value="1" oninput="renderKidRows()" class="w-full px-3 py-2 rounded-xl border border-sage-200 text-sm bg-white">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-sage-800 mb-1">Necessità Seggiolone?</label>
@@ -562,10 +565,7 @@
                   </select>
                 </div>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-sage-800 mb-1">Menu bimbi, età ed eventuali intolleranze dei bambini</label>
-                <input type="text" id="kidsMenuNotes" placeholder="Es. Marco (5 anni) senza lattosio, Sofia (2 anni) seggiolone" class="w-full px-3 py-2 rounded-xl border border-sage-200 text-sm bg-white">
-              </div>
+              <div id="kidRows" class="space-y-2"></div>
             </div>
           </div>
 
@@ -696,7 +696,8 @@
             </div>
             <div class="bg-sage-50 p-3 rounded-2xl border border-sage-200">
               <span id="statKids" class="block font-serif text-2xl font-bold text-sage-900">0</span>
-              <span class="text-[11px] text-sage-600 font-medium">Bambini</span>
+              <span class="text-[11px] text-sage-600 font-medium">Menu Bimbi (3-10 anni)</span>
+              <span id="statKidsDetail" class="block text-[10px] text-sage-500"></span>
             </div>
             <div class="bg-sage-50 p-3 rounded-2xl border border-sage-200">
               <span id="statHighChairs" class="block font-serif text-2xl font-bold text-sage-900">0</span>
@@ -1037,12 +1038,12 @@
       return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
     
-    let defaultWeddingDate = new Date("2027-06-12T17:00:00").getTime();
+    let defaultWeddingDate = new Date("2027-06-12T17:30:00").getTime();
 
     let cmsConfig = {
       NomiSposi: 'Simona & Marco',
-      DataIso: '2027-06-12T17:00',
-      ProgTime1: 'Ore 17:00',
+      DataIso: '2027-06-12T17:30',
+      ProgTime1: 'Ore 18:00',
       ProgTime2: 'Ore 18:30',
       ProgTime3: 'Ore 20:00',
       ProgTime4: 'Ore 23:00',
@@ -1058,7 +1059,7 @@
       IBAN: 'IT00 X000 0000 0000 0000 0000 000',
       GiftOwner: 'Simona & Marco',
       GiftBank: '[Nome Banca]',
-      AudioUrl: '/Disfruto.mp3',
+      AudioUrl: 'https://www.youtube.com/watch?v=YvZ7KSaDzMM',
       BgImageData: ''
     };
 
@@ -1469,6 +1470,70 @@
 
     function toggleKidsFields(checked) {
       document.getElementById('kidsContainer').classList.toggle('hidden', !checked);
+      if (checked) renderKidRows();
+    }
+
+    // Fasce del pasto: menu bimbi dai 3 ai 10 anni, menu adulti da 11 anni
+    function kidMenuLabel(age) {
+      if (age === '' || age === null || age === undefined || isNaN(age)) return '';
+      age = Number(age);
+      if (age < 3) return 'Sotto i 3 anni';
+      if (age <= 10) return 'Menu bimbi';
+      return 'Menu adulti';
+    }
+
+    function renderKidRows() {
+      const container = document.getElementById('kidRows');
+      const count = Math.min(6, Math.max(1, parseInt(document.getElementById('kidsCount').value) || 1));
+      const previous = Array.from(container.querySelectorAll('.kid-row')).map(row => ({
+        name: row.querySelector('.kid-name').value,
+        age: row.querySelector('.kid-age').value,
+        notes: row.querySelector('.kid-notes').value
+      }));
+      container.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const prev = previous[i] || { name: '', age: '', notes: '' };
+        const row = document.createElement('div');
+        row.className = 'kid-row grid grid-cols-12 gap-2 items-center bg-white border border-sage-200 rounded-xl p-2';
+        row.innerHTML = `
+          <input type="text" class="kid-name col-span-5 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Nome bimbo/a ${i + 1}">
+          <select class="kid-age col-span-3 px-2 py-1.5 rounded-lg border border-sage-200 text-xs bg-white" required>
+            <option value="">Età *</option>
+            ${Array.from({ length: 18 }, (_, a) => `<option value="${a}">${a === 0 ? 'meno di 1 anno' : a + (a === 1 ? ' anno' : ' anni')}</option>`).join('')}
+          </select>
+          <span class="kid-menu col-span-4 text-[10px] font-semibold text-sage-700"></span>
+          <input type="text" class="kid-notes col-span-12 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Allergie o intolleranze (facoltativo)">
+        `;
+        row.querySelector('.kid-name').value = prev.name;
+        row.querySelector('.kid-age').value = prev.age;
+        row.querySelector('.kid-notes').value = prev.notes;
+        const updateLabel = () => { row.querySelector('.kid-menu').innerText = kidMenuLabel(row.querySelector('.kid-age').value === '' ? '' : Number(row.querySelector('.kid-age').value)); };
+        row.querySelector('.kid-age').onchange = updateLabel;
+        updateLabel();
+        container.appendChild(row);
+      }
+    }
+
+    function readKidRows() {
+      return Array.from(document.querySelectorAll('#kidRows .kid-row')).map(row => ({
+        name: row.querySelector('.kid-name').value.trim(),
+        age: row.querySelector('.kid-age').value === '' ? null : Number(row.querySelector('.kid-age').value),
+        notes: row.querySelector('.kid-notes').value.trim()
+      }));
+    }
+
+    function kidsOf(g) {
+      if (Array.isArray(g.kids) && g.kids.length) return g.kids;
+      return Array.from({ length: g.kidsCount || 0 }, () => ({ name: '', age: null, notes: '' }));
+    }
+
+    function describeKids(g) {
+      return kidsOf(g).map((k, i) => {
+        const who = k.name || `Bimbo/a ${i + 1}`;
+        const age = k.age === null || k.age === undefined ? 'età ?' : (k.age === 0 ? '<1 anno' : `${k.age} anni`);
+        const menu = kidMenuLabel(k.age);
+        return `${who} (${age}${menu ? ', ' + menu : ''})${k.notes ? ': ' + k.notes : ''}`;
+      });
     }
 
     async function handleFormSubmit(e) {
@@ -1497,9 +1562,10 @@
         partnerDietary: hasPartner ? partnerDietary : [],
         partnerNotes: hasPartner ? partnerNotes : '',
         hasKids: hasKids,
-        kidsCount: hasKids ? parseInt(document.getElementById('kidsCount').value) || 0 : 0,
+        kids: hasKids ? readKidRows() : [],
+        kidsCount: hasKids ? readKidRows().length : 0,
         highChairCount: hasKids ? parseInt(document.getElementById('highChairCount').value) || 0 : 0,
-        kidsNotes: hasKids ? document.getElementById('kidsMenuNotes').value.trim() : '',
+        kidsNotes: '',
         song: attendance === 'attending' ? document.getElementById('songRequest').value.trim() : '',
         message: document.getElementById('guestMessage').value.trim()
       };
@@ -1725,6 +1791,7 @@
       let kids = 0;
       let highChairs = 0;
       let declined = 0;
+      let kidsMenu = 0, kidsAdultMenu = 0, kidsUnder3 = 0, kidsNoAge = 0;
 
       guestResponses.forEach(g => {
         if (g.attendance === 'attending') {
@@ -1733,6 +1800,13 @@
           if (g.hasKids) {
             kids += g.kidsCount;
             highChairs += g.highChairCount;
+            kidsOf(g).forEach(k => {
+              const m = kidMenuLabel(k.age);
+              if (m === 'Menu bimbi') kidsMenu += 1;
+              else if (m === 'Menu adulti') kidsAdultMenu += 1;
+              else if (m === 'Sotto i 3 anni') kidsUnder3 += 1;
+              else kidsNoAge += 1;
+            });
           }
         } else {
           declined += 1;
@@ -1746,8 +1820,11 @@
         if (g.hasPartner) {
           dietDetailsHtml += `<div><strong>${escapeHtml(g.partnerName || 'Accompagnatore')}:</strong> ${g.partnerDietary && g.partnerDietary.length > 0 ? escapeHtml(g.partnerDietary.join(', ')) : 'Nessuna'} ${g.partnerNotes ? '<span class="italic">(' + escapeHtml(g.partnerNotes) + ')</span>' : ''}</div>`;
         }
-        if (g.hasKids && g.kidsNotes) {
-          dietDetailsHtml += `<div><strong>Bimbi:</strong> ${escapeHtml(g.kidsNotes)}</div>`;
+        if (g.hasKids) {
+          kidsOf(g).forEach((k, i) => {
+            if (k.notes) dietDetailsHtml += `<div><strong>${escapeHtml(k.name || 'Bimbo/a ' + (i + 1))}:</strong> ${escapeHtml(k.notes)}</div>`;
+          });
+          if (g.kidsNotes) dietDetailsHtml += `<div><strong>Bimbi:</strong> ${escapeHtml(g.kidsNotes)}</div>`;
         }
         dietDetailsHtml += `</div>`;
 
@@ -1755,7 +1832,7 @@
           <td class="p-3 font-semibold text-sage-900">${escapeHtml(g.name)}<br><span class="text-[10px] text-gray-500 font-normal">${escapeHtml(g.contact)}</span></td>
           <td class="p-3">${g.attendance === 'attending' ? '<span class="bg-green-100 text-green-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Presente</span>' : '<span class="bg-red-100 text-red-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Assente</span>'}</td>
           <td class="p-3">${g.hasPartner ? escapeHtml(g.partnerName || 'Sì') : 'No'}</td>
-          <td class="p-3">${g.hasKids ? `${g.kidsCount} bimbi (${g.highChairCount} seggioloni)` : 'No'}</td>
+          <td class="p-3">${g.hasKids ? `<div class="space-y-0.5">${describeKids(g).map(d => `<div>${escapeHtml(d)}</div>`).join('')}<div class="text-gray-500">${g.highChairCount} seggioloni</div></div>` : 'No'}</td>
           <td class="p-3 text-red-800 font-medium">${dietDetailsHtml}</td>
           <td class="p-3 text-gray-600">${g.song ? '🎵 ' + escapeHtml(g.song) : ''} ${g.message ? '💬 ' + escapeHtml(g.message) : ''}</td>
           <td class="p-3 text-right">
@@ -1767,7 +1844,8 @@
 
       document.getElementById('statTotal').innerText = total;
       document.getElementById('statAdults').innerText = adults;
-      document.getElementById('statKids').innerText = kids;
+      document.getElementById('statKids').innerText = kidsMenu;
+      document.getElementById('statKidsDetail').innerText = `${kids} bimbi in tutto · ${kidsUnder3} sotto i 3 anni · ${kidsAdultMenu} menu adulti${kidsNoAge ? ' · ' + kidsNoAge + ' senza età' : ''}`;
       document.getElementById('statHighChairs').innerText = highChairs;
       document.getElementById('statDeclined').innerText = declined;
     }
@@ -1794,10 +1872,10 @@
         if (g.hasKids && g.kidsNotes) s += ` | Bimbi: ${g.kidsNotes}`;
         return s;
       };
-      let csv = '\uFEFF' + ['Nome Ospite','Contatto','Presenza','Accompagnatore','Bambini','Seggioloni','Dettaglio Intolleranze per Persona','Canzone','Messaggio','Tavolo'].map(cell).join(';') + '\n';
+      let csv = '\uFEFF' + ['Nome Ospite','Contatto','Presenza','Accompagnatore','Bambini','Dettaglio Bambini (età e menu)','Seggioloni','Dettaglio Intolleranze per Persona','Canzone','Messaggio','Tavolo'].map(cell).join(';') + '\n';
       guestResponses.forEach(g => {
         const tableObj = tables.find(t => t.id === g.tableId);
-        csv += [g.name, g.contact, g.attendance === 'attending' ? 'Presente' : 'Assente', g.hasPartner ? g.partnerName : '', g.kidsCount || 0, g.highChairCount || 0, dietOf(g), g.song, g.message, tableObj ? tableObj.name : 'Non Assegnato'].map(cell).join(';') + '\n';
+        csv += [g.name, g.contact, g.attendance === 'attending' ? 'Presente' : 'Assente', g.hasPartner ? g.partnerName : '', g.kidsCount || 0, g.hasKids ? describeKids(g).join(' | ') : '', g.highChairCount || 0, dietOf(g), g.song, g.message, tableObj ? tableObj.name : 'Non Assegnato'].map(cell).join(';') + '\n';
       });
 
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
