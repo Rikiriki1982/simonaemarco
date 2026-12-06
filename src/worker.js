@@ -125,6 +125,13 @@ async function route(request, env, url) {
       kidsCount: attending && b.hasKids ? int(Array.isArray(b.kids) && b.kids.length ? b.kids.length : b.kidsCount, 0, 10) : 0,
       highChairCount: attending && b.hasKids ? int(b.highChairCount, 0, 10) : 0,
       kidsNotes: attending && b.hasKids ? str(b.kidsNotes) : '',
+      extraAdults: attending && Array.isArray(b.extraAdults)
+        ? b.extraAdults.slice(0, 10).map((x) => ({
+            name: str(x && x.name, 120),
+            notes: str(x && x.notes, 300),
+            kidsMenu: !!(x && x.kidsMenu),
+          })).filter((x) => x.name)
+        : [],
       song: attending ? str(b.song, 200) : '',
       message: str(b.message, 2000),
       submittedAt: new Date().toISOString(),

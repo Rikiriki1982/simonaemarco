@@ -154,6 +154,7 @@
     .bg-sage-100\/60 { background-color: rgba(240,244,240,.92) !important; backdrop-filter: blur(8px); }
     body.has-video section > div > h1, body.has-video section h2, body.has-video #heroQuote, body.has-video section > .text-center p, body.has-video #programSub { text-shadow: none; }
 
+    #rsvpForm .field-error { border-color: #f87171 !important; box-shadow: 0 0 0 3px rgba(248,113,113,.25); }
     /* ---- Ingresso nel mulino dopo la conferma ---- */
     #millScene { transition: transform 1.8s cubic-bezier(.6,0,.9,.45), filter 1.8s ease-in; }
     body.entering-mill #millScene { transform: scale(7); filter: blur(4px) brightness(1.2); }
@@ -698,7 +699,7 @@
         <p class="text-xs text-sage-600 mt-2">Ti chiediamo gentilmente di confermare entro il <strong>1° Maggio 2027</strong></p>
       </div>
 
-      <form id="rsvpForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+      <form id="rsvpForm" onsubmit="handleFormSubmit(event)" novalidate class="space-y-6">
         <div class="bg-white/60 p-4 rounded-2xl border border-sage-200/80 space-y-4">
           <h3 class="font-serif font-bold text-base text-sage-900 flex items-center space-x-2">
             <i data-lucide="user" class="w-4 h-4 text-gold"></i>
@@ -834,7 +835,7 @@
             
             <div id="kidsContainer" class="hidden mt-3 pl-4 border-l-2 border-sage-300 space-y-3 bg-white/60 p-3 rounded-r-2xl">
               <p class="text-[11px] text-sage-700 bg-sage-50 border border-sage-200 rounded-xl p-2">
-                🍝 Sono considerati <strong>bambini</strong> quelli <strong>dai 3 ai 10 anni</strong> (menu bimbi). <strong>Dagli 11 anni in su sono considerati adulti</strong> a tutti gli effetti (menu e posto da adulto).
+                🍝 Sono <strong>bambini</strong> solo quelli <strong>fino a 10 anni</strong> (menu bimbi dai 3 ai 10 anni). <strong>Dagli 11 anni in su sono adulti</strong>: non inserirli qui, ma nella voce qui sotto <em>"Vengono altri ragazzi o adulti?"</em>.
               </p>
               <div>
                 <label class="block text-xs font-semibold text-sage-800 mb-1">Numero Bambini</label>
@@ -842,6 +843,21 @@
               </div>
               <p class="text-[11px] text-sage-600">Per ogni bimbo indicaci se al tavolo serve una sedia, un <strong>seggiolone</strong> o lo spazio per la <strong>carrozzina</strong>.</p>
               <div id="kidRows" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="flex items-center space-x-2 text-sm font-semibold text-sage-800 cursor-pointer mb-2">
+              <input type="checkbox" id="hasExtra" onchange="toggleExtraFields(this.checked)" class="rounded accent-sage-600 w-4 h-4">
+              <span>Vengono altri ragazzi o adulti (dagli 11 anni in su)?</span>
+            </label>
+            <div id="extraContainer" class="hidden mt-3 pl-4 border-l-2 border-sage-300 space-y-3 bg-white/60 p-3 rounded-r-2xl">
+              <p class="text-[11px] text-sage-700 bg-sage-50 border border-sage-200 rounded-xl p-2">Dagli 11 anni si è <strong>adulti</strong>: menu e posto da adulto. Se qualcuno preferisce, può scegliere il menu bimbi.</p>
+              <div>
+                <label class="block text-xs font-semibold text-sage-800 mb-1">Quante persone in più?</label>
+                <input type="number" id="extraCount" min="1" max="6" value="1" oninput="renderExtraRows()" class="w-32 px-3 py-2 rounded-xl border border-sage-200 text-sm bg-white">
+              </div>
+              <div id="extraRows" class="space-y-2"></div>
             </div>
           </div>
 
@@ -856,6 +872,8 @@
             </div>
           </div>
         </div>
+
+        <div id="rsvpError" role="alert" class="hidden bg-red-50 border border-red-300 text-red-800 text-sm rounded-2xl p-3 text-center"></div>
 
         <button type="submit" id="submitBtn" class="w-full bg-sage-700 hover:bg-sage-800 text-white font-medium py-3.5 rounded-2xl shadow-md transition text-sm flex items-center justify-center space-x-2">
           <i data-lucide="send" class="w-4 h-4"></i>
@@ -1862,6 +1880,71 @@
       document.getElementById('partnerContainer').classList.toggle('hidden', !checked);
     }
 
+    function toggleExtraFields(checked) {
+      document.getElementById('extraContainer').classList.toggle('hidden', !checked);
+      if (checked) renderExtraRows();
+    }
+
+    function renderExtraRows() {
+      const container = document.getElementById('extraRows');
+      const count = Math.min(6, Math.max(1, parseInt(document.getElementById('extraCount').value) || 1));
+      const previous = readExtraRows();
+      container.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const prev = previous[i] || { name: '', notes: '', kidsMenu: false };
+        const row = document.createElement('div');
+        row.className = 'extra-row grid grid-cols-12 gap-2 items-center bg-white border border-sage-200 rounded-xl p-2';
+        row.innerHTML = `
+          <input type="text" class="extra-name col-span-12 sm:col-span-5 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Nome e cognome persona ${i + 1} *">
+          <input type="text" class="extra-notes col-span-12 sm:col-span-7 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Allergie o intolleranze (facoltativo)">
+          <label class="col-span-12 flex items-center space-x-2 text-[11px] text-sage-800 cursor-pointer"><input type="checkbox" class="extra-kidsmenu accent-sage-600"><span>🍝 Preferisce il <strong>menu bimbi</strong></span></label>
+        `;
+        row.querySelector('.extra-name').value = prev.name;
+        row.querySelector('.extra-notes').value = prev.notes;
+        row.querySelector('.extra-kidsmenu').checked = !!prev.kidsMenu;
+        container.appendChild(row);
+      }
+    }
+
+    function readExtraRows() {
+      return Array.from(document.querySelectorAll('#extraRows .extra-row')).map(row => ({
+        name: row.querySelector('.extra-name').value.trim(),
+        notes: row.querySelector('.extra-notes').value.trim(),
+        kidsMenu: row.querySelector('.extra-kidsmenu').checked
+      }));
+    }
+
+    function extrasOf(g) { return Array.isArray(g.extraAdults) ? g.extraAdults : []; }
+
+    // Controllo del modulo con messaggio ben visibile (al posto dei fumetti del browser)
+    function validateRsvp() {
+      document.querySelectorAll('#rsvpForm .field-error').forEach(el => el.classList.remove('field-error'));
+      const problems = [];
+      const mark = (el, msg) => { if (el) el.classList.add('field-error'); problems.push({ el, msg }); };
+      const attending = document.querySelector('input[name="attendance"]:checked').value === 'attending';
+      if (!document.getElementById('guestName').value.trim()) mark(document.getElementById('guestName'), 'scrivi il tuo nome e cognome');
+      if (!document.getElementById('guestContact').value.trim()) mark(document.getElementById('guestContact'), 'scrivi un\'email o un numero di telefono');
+      if (attending && document.getElementById('hasPartner').checked && !document.getElementById('partnerName').value.trim())
+        mark(document.getElementById('partnerName'), 'scrivi il nome dell\'accompagnatore');
+      if (attending && document.getElementById('hasKids').checked) {
+        document.querySelectorAll('#kidRows .kid-row').forEach((row, i) => {
+          if (row.querySelector('.kid-age').value === '') mark(row.querySelector('.kid-age'), `scegli l'età del bimbo/a ${i + 1}`);
+        });
+      }
+      if (attending && document.getElementById('hasExtra').checked) {
+        document.querySelectorAll('#extraRows .extra-row').forEach((row, i) => {
+          if (!row.querySelector('.extra-name').value.trim()) mark(row.querySelector('.extra-name'), `scrivi il nome della persona in più n° ${i + 1}`);
+        });
+      }
+      const box = document.getElementById('rsvpError');
+      if (!problems.length) { box.classList.add('hidden'); return true; }
+      box.innerHTML = '⚠️ Manca qualcosa: ' + problems.map(p => escapeHtml(p.msg)).join(', ') + '.';
+      box.classList.remove('hidden');
+      const first = problems[0].el;
+      if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => first.focus({ preventScroll: true }), 400); }
+      return false;
+    }
+
     function toggleKidsFields(checked) {
       document.getElementById('kidsContainer').classList.toggle('hidden', !checked);
       if (checked) renderKidRows();
@@ -1893,9 +1976,9 @@
         row.className = 'kid-row grid grid-cols-12 gap-2 items-center bg-white border border-sage-200 rounded-xl p-2';
         row.innerHTML = `
           <input type="text" class="kid-name col-span-5 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Nome bimbo/a ${i + 1}">
-          <select class="kid-age col-span-3 px-2 py-1.5 rounded-lg border border-sage-200 text-xs bg-white" required>
+          <select class="kid-age col-span-3 px-2 py-1.5 rounded-lg border border-sage-200 text-xs bg-white">
             <option value="">Età *</option>
-            ${Array.from({ length: 18 }, (_, a) => `<option value="${a}">${a === 0 ? 'meno di 1 anno' : a + (a === 1 ? ' anno' : ' anni')}</option>`).join('')}
+            ${Array.from({ length: 11 }, (_, a) => `<option value="${a}">${a === 0 ? 'meno di 1 anno' : a + (a === 1 ? ' anno' : ' anni')}</option>`).join('')}
           </select>
           <span class="kid-menu col-span-4 text-[10px] font-semibold text-sage-700"></span>
           <select class="kid-seat col-span-12 sm:col-span-5 px-2 py-1.5 rounded-lg border border-sage-200 text-xs bg-white">
@@ -1903,7 +1986,7 @@
             <option value="seggiolone">👶 Seggiolone</option>
             <option value="carrozzina">🛒 Posto per carrozzina</option>
           </select>
-          <label class="kid-menu-opt col-span-12 hidden items-center space-x-2 text-[11px] text-sage-800 cursor-pointer"><input type="checkbox" class="kid-kidsmenu accent-sage-600"><span>🍝 Vuole comunque il <strong>menu bimbi</strong></span></label>
+          <label class="kid-menu-opt hidden"><input type="checkbox" class="kid-kidsmenu"></label>
           <input type="text" class="kid-notes col-span-12 sm:col-span-7 px-2 py-1.5 rounded-lg border border-sage-200 text-xs" placeholder="Allergie o intolleranze (facoltativo)">
         `;
         row.querySelector('.kid-name').value = prev.name;
@@ -1916,7 +1999,6 @@
           const over10 = ageVal !== '' && ageVal > 10;
           const opt = row.querySelector('.kid-menu-opt');
           opt.classList.toggle('hidden', !over10);
-          opt.classList.toggle('flex', over10);
           if (!over10) row.querySelector('.kid-kidsmenu').checked = false;
           row.querySelector('.kid-menu').innerText = kidMenuLabel(ageVal, row.querySelector('.kid-kidsmenu').checked);
         };
@@ -1976,6 +2058,7 @@
 
     async function handleFormSubmit(e) {
       e.preventDefault();
+      if (!validateRsvp()) return;
       
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
@@ -1989,6 +2072,7 @@
 
       const hasPartner = attendance === 'attending' && document.getElementById('hasPartner').checked;
       const hasKids = attendance === 'attending' && document.getElementById('hasKids').checked;
+      const hasExtra = attendance === 'attending' && document.getElementById('hasExtra').checked;
       const newEntry = {
         name: document.getElementById('guestName').value.trim(),
         contact: document.getElementById('guestContact').value.trim(),
@@ -2006,6 +2090,7 @@
         kidsCount: hasKids ? readKidRows().length : 0,
         highChairCount: hasKids ? readKidRows().filter(k => k.seat === 'seggiolone').length : 0,
         kidsNotes: '',
+        extraAdults: hasExtra ? readExtraRows().filter(x => x.name) : [],
         song: attendance === 'attending' ? document.getElementById('songRequest').value.trim() : '',
         message: document.getElementById('guestMessage').value.trim()
       };
@@ -2029,6 +2114,7 @@
 
       document.getElementById('rsvpForm').classList.add('hidden');
       document.getElementById('rsvpSuccess').classList.remove('hidden');
+      document.getElementById('rsvp').scrollIntoView({ behavior: 'smooth', block: 'start' });
       if (attendance === 'attending') setTimeout(() => enterMill(true), 1200);
       submitBtn.disabled = false;
       submitBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Invia Conferma RSVP</span>`;
@@ -2041,6 +2127,8 @@
       document.getElementById('rsvpSuccess').classList.add('hidden');
       togglePartnerFields(false);
       toggleKidsFields(false);
+      toggleExtraFields(false);
+      document.getElementById('rsvpError').classList.add('hidden');
       toggleAttendanceFields(true);
     }
 
@@ -2243,6 +2331,7 @@
           if (g.hasPartner) adults += 1;
           if (g.mainKidsMenu) { kidsMenu += 1; adultsWithKidsMenu += 1; }
           if (g.hasPartner && g.partnerKidsMenu) { kidsMenu += 1; adultsWithKidsMenu += 1; }
+          extrasOf(g).forEach(x => { adults += 1; if (x.kidsMenu) { kidsMenu += 1; adultsWithKidsMenu += 1; } });
           if (g.hasKids) {
             kids += g.kidsCount;
             const sc = seatCounts(g);
@@ -2274,12 +2363,15 @@
           });
           if (g.kidsNotes) dietDetailsHtml += `<div><strong>Bimbi:</strong> ${escapeHtml(g.kidsNotes)}</div>`;
         }
+        extrasOf(g).forEach(x => {
+          if (x.notes || x.kidsMenu) dietDetailsHtml += `<div><strong>${escapeHtml(x.name)}:</strong> ${escapeHtml(x.notes || 'Nessuna')}${x.kidsMenu ? ' 🍝 <em>menu bimbi</em>' : ''}</div>`;
+        });
         dietDetailsHtml += `</div>`;
 
         tr.innerHTML = `
           <td class="p-3 font-semibold text-sage-900">${escapeHtml(g.name)}<br><span class="text-[10px] text-gray-500 font-normal">${escapeHtml(g.contact)}</span></td>
           <td class="p-3">${g.attendance === 'attending' ? '<span class="bg-green-100 text-green-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Presente</span>' : '<span class="bg-red-100 text-red-800 font-medium px-2 py-0.5 rounded-full text-[10px]">Assente</span>'}</td>
-          <td class="p-3">${g.hasPartner ? escapeHtml(g.partnerName || 'Sì') : 'No'}</td>
+          <td class="p-3">${g.hasPartner ? escapeHtml(g.partnerName || 'Sì') : (extrasOf(g).length ? '' : 'No')}${extrasOf(g).map(x => `<div class="text-[11px]">+ ${escapeHtml(x.name)} (adulto)</div>`).join('')}</td>
           <td class="p-3">${g.hasKids ? `<div class="space-y-0.5">${describeKids(g).map(d => `<div>${escapeHtml(d)}</div>`).join('')}${seatSummary(g) ? `<div class="text-gray-500">${escapeHtml(seatSummary(g))}</div>` : ''}</div>` : 'No'}</td>
           <td class="p-3 text-red-800 font-medium">${dietDetailsHtml}</td>
           <td class="p-3 text-gray-600">${g.song ? '🎵 ' + escapeHtml(g.song) : ''} ${g.message ? '💬 ' + escapeHtml(g.message) : ''}</td>
@@ -2318,13 +2410,14 @@
       const dietOf = g => {
         let s = `${g.name}: ${(g.mainDietary || []).join(', ') || 'Nessuna'}${g.mainNotes ? ' (' + g.mainNotes + ')' : ''}${g.mainKidsMenu ? ' [menu bimbi]' : ''}`;
         if (g.hasPartner) s += ` | ${g.partnerName || 'Accompagnatore'}: ${(g.partnerDietary || []).join(', ') || 'Nessuna'}${g.partnerNotes ? ' (' + g.partnerNotes + ')' : ''}${g.partnerKidsMenu ? ' [menu bimbi]' : ''}`;
+        extrasOf(g).forEach(x => { s += ` | ${x.name}: ${x.notes || 'Nessuna'}${x.kidsMenu ? ' [menu bimbi]' : ''}`; });
         if (g.hasKids && g.kidsNotes) s += ` | Bimbi: ${g.kidsNotes}`;
         return s;
       };
-      let csv = '\uFEFF' + ['Nome Ospite','Contatto','Presenza','Accompagnatore','Bambini','Dettaglio Bambini (età e menu)','Seggioloni','Posti Carrozzina','Dettaglio Intolleranze per Persona','Canzone','Messaggio','Tavolo'].map(cell).join(';') + '\n';
+      let csv = '\uFEFF' + ['Nome Ospite','Contatto','Presenza','Accompagnatore','Altri adulti (11+)','Bambini','Dettaglio Bambini (età e menu)','Seggioloni','Posti Carrozzina','Dettaglio Intolleranze per Persona','Canzone','Messaggio','Tavolo'].map(cell).join(';') + '\n';
       guestResponses.forEach(g => {
         const tableObj = tables.find(t => t.id === g.tableId);
-        csv += [g.name, g.contact, g.attendance === 'attending' ? 'Presente' : 'Assente', g.hasPartner ? g.partnerName : '', g.kidsCount || 0, g.hasKids ? describeKids(g).join(' | ') : '', seatCounts(g).seggiolone, seatCounts(g).carrozzina, dietOf(g), g.song, g.message, tableObj ? tableObj.name : 'Non Assegnato'].map(cell).join(';') + '\n';
+        csv += [g.name, g.contact, g.attendance === 'attending' ? 'Presente' : 'Assente', g.hasPartner ? g.partnerName : '', extrasOf(g).map(x => x.name).join(', '), g.kidsCount || 0, g.hasKids ? describeKids(g).join(' | ') : '', seatCounts(g).seggiolone, seatCounts(g).carrozzina, dietOf(g), g.song, g.message, tableObj ? tableObj.name : 'Non Assegnato'].map(cell).join(';') + '\n';
       });
 
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -2373,6 +2466,7 @@
         let groupNames = [g.name];
 
         if (g.hasPartner) { groupCount += 1; groupNames.push(g.partnerName || 'Accompagnatore'); }
+        extrasOf(g).forEach(x => { groupCount += 1; groupNames.push(x.name); });
         if (g.hasKids) { groupCount += g.kidsCount; groupNames.push(`${g.kidsCount} bimbi`); if (seatSummary(g)) groupNames.push(seatSummary(g)); }
 
         unassignedCount += groupCount;
@@ -2404,6 +2498,7 @@
         assignedInTable.forEach(g => {
           currentOccupancy += 1;
           if (g.hasPartner) currentOccupancy += 1;
+          currentOccupancy += extrasOf(g).length;
           if (g.hasKids) currentOccupancy += g.kidsCount;
         });
 
@@ -2431,6 +2526,7 @@
               ${assignedInTable.map(g => {
                 let text = g.name;
                 if (g.hasPartner) text += ` + ${g.partnerName || 'Accompagnatore'}`;
+                extrasOf(g).forEach(x => { text += ` + ${x.name}`; });
                 if (g.hasKids) text += ` + ${g.kidsCount} bimbi`;
                 if (seatSummary(g)) text += ` (${seatSummary(g)})`;
                 return `
@@ -2461,6 +2557,7 @@
       guestResponses.filter(g => g.attendance === 'attending' && g.tableId === tableId).forEach(g => {
         count += 1;
         if (g.hasPartner) count += 1;
+        count += extrasOf(g).length;
         if (g.hasKids) count += g.kidsCount;
       });
       return count;
