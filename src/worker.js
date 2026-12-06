@@ -2,7 +2,7 @@
 // Le pagine statiche (public/) sono servite da Workers Static Assets;
 // questo Worker risponde solo alle richieste /api/*.
 
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_PHOTO_BYTES = 1_800_000;        // le foto stanno in D1 (max ~2 MB per riga); il browser le riduce prima
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SETTING_BYTES = 1_500_000;      // lo sfondo è un'immagine base64 compressa
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // sessione sposi: 12 ore
@@ -34,13 +34,14 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, name TEXT NOT NULL, challenge TEXT NOT NULL, proof TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
   `CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, r2_key TEXT NOT NULL, uploader TEXT, caption TEXT, content_type TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS photo_blobs (id TEXT PRIMARY KEY, data BLOB NOT NULL)`,
 ];
 let schemaReady = null;
 
 function ensureSchema(env) {
   if (!schemaReady) {
     schemaReady = (async () => {
-      const done = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'").first();
+      const done = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'photo_blobs'").first();
       if (done) return;
       await env.DB.batch(SCHEMA.map((sql) => env.DB.prepare(sql)));
       await env.DB.prepare(
@@ -150,27 +151,28 @@ async function route(request, env, url) {
     const file = form && form.get('file');
     if (!file || typeof file === 'string') throw new HttpError(400, 'Nessuna foto ricevuta');
     if (!PHOTO_TYPES.includes(file.type)) throw new HttpError(415, 'Formato non supportato (usa JPG, PNG o WebP)');
-    if (file.size > MAX_PHOTO_BYTES) throw new HttpError(413, 'Foto troppo grande (max 10 MB)');
+    if (file.size > MAX_PHOTO_BYTES) throw new HttpError(413, 'Foto troppo grande');
     const id = crypto.randomUUID();
-    const key = `foto/${id}`;
-    await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
-    await env.DB.prepare('INSERT INTO photos (id, r2_key, uploader, caption, content_type) VALUES (?, ?, ?, ?, ?)')
-      .bind(id, key, str(form.get('uploader'), 120), str(form.get('caption'), 300), file.type)
-      .run();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO photo_blobs (id, data) VALUES (?, ?)').bind(id, bytes),
+      env.DB.prepare('INSERT INTO photos (id, r2_key, uploader, caption, content_type) VALUES (?, ?, ?, ?, ?)')
+        .bind(id, 'd1', str(form.get('uploader'), 120), str(form.get('caption'), 300), file.type),
+    ]);
     return json({ ok: true, id, url: `/api/photos/${id}/file` }, 201);
   }
 
   if (parts[1] === 'photos' && parts.length === 4 && parts[3] === 'file' && method === 'GET') {
-    const row = await env.DB.prepare('SELECT r2_key FROM photos WHERE id = ?').bind(parts[2]).first();
+    const row = await env.DB.prepare('SELECT p.content_type, b.data FROM photos p JOIN photo_blobs b ON b.id = p.id WHERE p.id = ?')
+      .bind(parts[2])
+      .first();
     if (!row) throw new HttpError(404, 'Foto non trovata');
-    const obj = await env.PHOTOS.get(row.r2_key);
-    if (!obj) throw new HttpError(404, 'Foto non trovata');
-    const headers = new Headers();
-    obj.writeHttpMetadata(headers);
-    headers.set('etag', obj.httpEtag);
-    headers.set('cache-control', 'public, max-age=31536000, immutable');
-    headers.set('x-content-type-options', 'nosniff');
-    return new Response(obj.body, { headers });
+    const headers = new Headers({
+      'content-type': row.content_type,
+      'cache-control': 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
+    });
+    return new Response(new Uint8Array(row.data), { headers });
   }
 
   // ---------- Area sposi ----------
@@ -241,11 +243,10 @@ async function adminRoute(request, env, p, method) {
   }
 
   if (p[0] === 'photos' && p[1] && method === 'DELETE') {
-    const row = await DB.prepare('SELECT r2_key FROM photos WHERE id = ?').bind(p[1]).first();
-    if (row) {
-      await env.PHOTOS.delete(row.r2_key);
-      await DB.prepare('DELETE FROM photos WHERE id = ?').bind(p[1]).run();
-    }
+    await DB.batch([
+      DB.prepare('DELETE FROM photo_blobs WHERE id = ?').bind(p[1]),
+      DB.prepare('DELETE FROM photos WHERE id = ?').bind(p[1]),
+    ]);
     return json({ ok: true });
   }
 

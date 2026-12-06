@@ -296,7 +296,7 @@
     </div>
   </section>
 
-  <!-- SEZIONE GALLERIA DEI RICORDI (FOTO SALVATE SU CLOUDFLARE R2) -->
+  <!-- SEZIONE GALLERIA DEI RICORDI (FOTO SALVATE NEL DATABASE CLOUDFLARE D1) -->
   <section id="galleria" class="py-12 px-4 max-w-4xl mx-auto w-full">
     <div class="card-watercolor rounded-3xl p-6 md:p-8 space-y-6">
       <div class="text-center space-y-2">
@@ -2015,7 +2015,7 @@
       return count;
     }
 
-    // ---------- Galleria foto (Cloudflare R2) ----------
+    // ---------- Galleria foto (salvate in Cloudflare D1) ----------
     async function loadGallery() {
       try {
         const data = await api('/api/photos');
@@ -2050,7 +2050,8 @@
       for (const file of files) {
         label.innerText = `Caricamento ${done + failed + 1} di ${files.length}...`;
         try {
-          const blob = await resizeImageToBlob(file, 2000, 0.85);
+          let blob = await resizeImageToBlob(file, 1800, 0.82);
+          if (blob.size > 1700000) blob = await resizeImageToBlob(file, 1280, 0.75);
           const form = new FormData();
           form.append('file', blob, 'foto.jpg');
           form.append('uploader', uploader);

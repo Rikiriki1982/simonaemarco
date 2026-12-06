@@ -41,3 +41,9 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- Contenuto delle foto (salvato in D1, niente R2)
+CREATE TABLE IF NOT EXISTS photo_blobs (
+  id TEXT PRIMARY KEY,
+  data BLOB NOT NULL
+);
