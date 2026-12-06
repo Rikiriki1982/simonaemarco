@@ -171,6 +171,7 @@
     #millInside .mi-photo { position: absolute; inset: -4%; background-size: cover; background-position: center; opacity: 0;
       transition: opacity .6s; animation: msKenBurns 45s ease-in-out infinite alternate; }
     body.has-inside-photo #millInside .mi-photo { opacity: 1; }
+    body.has-inside-photo #millInside .mi-light, body.has-inside-photo #millInside::before { display: none; }
     #millInside::after { content: ''; position: absolute; inset: 0;
       background: linear-gradient(180deg, rgba(251,246,236,.35) 0%, rgba(246,233,228,.20) 50%, rgba(251,246,236,.35) 100%); }
     #millInside .mi-light { position: absolute; width: 12px; height: 12px; border-radius: 50%; z-index: 1;
@@ -1526,7 +1527,7 @@
         box.querySelector('.mi-photo').style.backgroundImage = `url('${img.src}')`;
         document.body.classList.add('has-inside-photo');
       };
-      img.src = (cmsConfig && cmsConfig.InsideBgData) || '/media/interno.jpg';
+      img.src = (cmsConfig && cmsConfig.InsideBgData) || (window.innerWidth <= 900 ? '/media/interno-mobile.jpg' : '/media/interno.jpg');
     }
     function enterMill(animate) {
       const body = document.body;
