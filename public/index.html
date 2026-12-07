@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>if (new URLSearchParams(location.search).has('esperienza')) document.documentElement.classList.add('exp-mode', 'exp-loading');</script>
+  <style>html.exp-loading body > section, html.exp-loading header, html.exp-loading footer { visibility: hidden; }</style>
   <title id="docTitle">Simona & Marco - Invito di Nozze</title>
   
   <!-- Tailwind CSS -->
@@ -454,7 +456,7 @@
         </div>
       </div>
 
-      <a href="#rsvp" class="inline-flex items-center space-x-2 bg-gold hover:bg-gold-dark text-white font-medium px-8 py-3.5 rounded-full shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5">
+      <a id="heroRsvpBtn" href="#rsvp" class="inline-flex items-center space-x-2 bg-gold hover:bg-gold-dark text-white font-medium px-8 py-3.5 rounded-full shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5">
         <i data-lucide="check-circle-2" class="w-5 h-5"></i>
         <span>Conferma la tua Presenza</span>
       </a>
@@ -1456,6 +1458,12 @@
       applyLayout();
       startCountdown();
       loadGallery();
+      if (document.documentElement.classList.contains('exp-mode')) {
+        const sc = document.createElement('script');
+        sc.src = '/js/experience.js?v=1';
+        sc.onerror = () => document.documentElement.classList.remove('exp-mode', 'exp-loading');
+        document.body.appendChild(sc);
+      }
     });
 
     function getFormattedDateFromIso(isoStr) {
@@ -2161,7 +2169,8 @@
       document.getElementById('rsvpForm').classList.add('hidden');
       document.getElementById('rsvpSuccess').classList.remove('hidden');
       document.getElementById('rsvp').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (attendance === 'attending') setTimeout(() => enterMill(true), 1200);
+      if (document.documentElement.classList.contains('exp-mode')) document.dispatchEvent(new CustomEvent('rsvp-sent', { detail: { attendance } }));
+      else if (attendance === 'attending') setTimeout(() => enterMill(true), 1200);
       submitBtn.disabled = false;
       submitBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Invia Conferma RSVP</span>`;
       lucide.createIcons();
