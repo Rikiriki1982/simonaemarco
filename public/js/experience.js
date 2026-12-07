@@ -215,7 +215,7 @@
 
     const img = new Image();
     img.onload = () => { park.querySelector('.photo').style.backgroundImage = `url('${img.src}')`; park.classList.add('has-photo'); };
-    img.src = window.innerWidth <= 900 ? '/media/parco-sera-mobile.jpg' : '/media/parco-sera.jpg';
+    img.src = window.innerWidth <= 900 ? '/media/parco-sera-mobile.jpg?v=2' : '/media/parco-sera.jpg?v=2';
   }
 
   function setScene(n) {
@@ -226,8 +226,8 @@
   // ---------- Video "trailer" ----------
   const small = window.innerWidth <= 900;
   const FILM = {
-    open: { src: small ? '/media/invito-apertura-mobile.mp4' : '/media/invito-apertura.mp4', poster: '/media/invito-busta.jpg' },
-    close: { src: small ? '/media/invito-chiusura-mobile.mp4' : '/media/invito-chiusura.mp4', poster: '/media/invito-chiusura.jpg' },
+    open: { src: small ? '/media/invito-apertura-mobile.mp4?v=2' : '/media/invito-apertura.mp4?v=2', poster: '/media/invito-busta.jpg?v=2' },
+    close: { src: small ? '/media/invito-chiusura-mobile.mp4?v=2' : '/media/invito-chiusura.mp4?v=2', poster: '/media/invito-chiusura.jpg?v=2' },
   };
 
   function makeFilm(which, withTap) {
@@ -258,6 +258,7 @@
   async function openWithFilm() {
     const film = document.getElementById('expFilm');
     const ok = await playFilm(film);
+    await wait(ok ? 1400 : 0);   // il tempo di leggere "Simona & Marco · Oggi Sposi"
     const glow = document.getElementById('expGlow');
     glow.classList.add('on');
     await wait(ok ? 500 : 0);
