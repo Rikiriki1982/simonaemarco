@@ -85,6 +85,20 @@
       background: radial-gradient(circle at 70% 20%, #fff6e2, #f5dcc0 60%, #e9c8b0); }
     #expGlow.on { opacity: 1; }
 
+    /* ---------- Video "trailer" (busta che si apre / si chiude) ---------- */
+    #expFilm { position: fixed; inset: 0; z-index: 101; background: #1b140d; overflow: hidden; transition: opacity .8s ease; }
+    #expFilm.exp-hide { opacity: 0; pointer-events: none; }
+    #expFilm .bg { position: absolute; inset: -8%; background-size: cover; background-position: center; filter: blur(22px) brightness(.75); }
+    #expFilm video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    @media (max-aspect-ratio: 1/1) { #expFilm video { object-fit: contain; transform: scale(1.7); } }
+    #expFilm .tap { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 9vh; }
+    #expFilm .ring { position: absolute; left: 50%; top: 51%; width: clamp(70px, 12vw, 120px); aspect-ratio: 1; margin: calc(clamp(70px, 12vw, 120px) / -2) 0 0 calc(clamp(70px, 12vw, 120px) / -2);
+      border-radius: 50%; border: 2px solid rgba(255,220,140,.9); box-shadow: 0 0 24px 6px rgba(255,210,120,.55); animation: expRing 1.8s ease-out infinite; pointer-events: none; }
+    @keyframes expRing { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+    #expFilm .hint { font: 600 13px/1.4 Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #fff7e6; text-shadow: 0 2px 10px rgba(0,0,0,.6);
+      background: rgba(40,28,15,.35); padding: 10px 18px; border-radius: 999px; backdrop-filter: blur(4px); animation: expBlink 2.4s ease-in-out infinite; }
+    #expFilm.playing .tap { display: none; }
+
     /* ---------- Scena finale: il parco di sera ---------- */
     #expPark { position: fixed; inset: 0; z-index: -1; display: none; overflow: hidden; }
     html.exp-s4 #expPark { display: block; animation: expParkIn 2.4s ease both; }
@@ -209,6 +223,54 @@
     root.classList.add('exp-s' + n);
   }
 
+  // ---------- Video "trailer" ----------
+  const small = window.innerWidth <= 900;
+  const FILM = {
+    open: { src: small ? '/media/invito-apertura-mobile.mp4' : '/media/invito-apertura.mp4', poster: '/media/invito-busta.jpg' },
+    close: { src: small ? '/media/invito-chiusura-mobile.mp4' : '/media/invito-chiusura.mp4', poster: '/media/invito-chiusura.jpg' },
+  };
+
+  function makeFilm(which, withTap) {
+    const film = document.createElement('div');
+    film.id = 'expFilm';
+    film.innerHTML = `<div class="bg" style="background-image:url('${FILM[which].poster}')"></div>
+      <video muted playsinline preload="auto" poster="${FILM[which].poster}" src="${FILM[which].src}"></video>
+      ${withTap ? '<button type="button" class="tap" aria-label="Apri l\'invito"><span class="ring"></span><span class="hint">Tocca il sigillo per aprire</span></button>' : ''}`;
+    document.body.appendChild(film);
+    return film;
+  }
+
+  // Fa partire il video; finisce quando il video termina (o subito se non si può riprodurre)
+  function playFilm(film) {
+    const v = film.querySelector('video');
+    film.classList.add('playing');
+    return new Promise(resolve => {
+      let done = false;
+      const finish = ok => { if (!done) { done = true; resolve(ok); } };
+      v.addEventListener('ended', () => finish(true), { once: true });
+      v.addEventListener('error', () => finish(false), { once: true });
+      setTimeout(() => finish(!v.paused), 9000);
+      const p = v.play();
+      if (p && p.catch) p.catch(() => finish(false));
+    });
+  }
+
+  async function openWithFilm() {
+    const film = document.getElementById('expFilm');
+    const ok = await playFilm(film);
+    const glow = document.getElementById('expGlow');
+    glow.classList.add('on');
+    await wait(ok ? 500 : 0);
+    document.getElementById('expEnvelope').remove();
+    setScene(2);
+    const v = document.getElementById('millVideo');
+    if (v && v.src) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    film.classList.add('exp-hide');
+    glow.classList.remove('on');
+    await wait(900);
+    film.remove();
+  }
+
   // ---------- Scena 1 ----------
   async function openEnvelope() {
     const env = document.querySelector('#expEnvelope .exp-env');
@@ -261,6 +323,23 @@
       <div class="exp-dove d1">${DOVE}</div><div class="exp-dove d2">${DOVE}</div>`;
     await wait(700);  // lascia partire i coriandoli
     card.classList.add('exp-folding');
+    if (!reduce) {
+      const film = makeFilm('close', false);
+      film.style.opacity = '0';
+      await wait(700);
+      film.style.opacity = '1';
+      const ok = await playFilm(film);
+      if (ok) {
+        card.classList.remove('exp-folding');
+        setScene(4);                       // il parco è l'ultimo fotogramma del video
+        window.scrollTo(0, 0);
+        film.classList.add('exp-hide');
+        await wait(900);
+        film.remove();
+        return;
+      }
+      film.remove();
+    }
     document.body.appendChild(flight);
     const mini = flight.querySelector('.exp-mini');
     const doves = flight.querySelectorAll('.exp-dove');
@@ -304,6 +383,11 @@
     setScene(1);
     root.classList.remove('exp-loading');
     document.querySelector('#expEnvelope .exp-seal').addEventListener('click', openEnvelope);
+    if (!reduce) {
+      const film = makeFilm('open', true);
+      film.querySelector('video').addEventListener('error', () => film.remove(), { once: true });  // resta la busta disegnata
+      film.querySelector('.tap').addEventListener('click', openWithFilm, { once: true });
+    }
     document.getElementById('heroRsvpBtn').addEventListener('click', goInside, true);
     document.addEventListener('rsvp-sent', sendAway);
   }
